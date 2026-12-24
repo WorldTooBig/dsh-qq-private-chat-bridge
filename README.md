@@ -134,7 +134,7 @@ $env:ELECTRON_RUN_AS_NODE = '1'
 & $env:DSH_NODE_EXECUTABLE 'test\run-all.mjs'
 ```
 
-发布版共 22 项测试通过，覆盖空配置启动、volatile 配置更新、目标切换归档、去抖状态机、主动聊天调度和持久化。
+发布版共 23 项测试通过，覆盖空配置启动、volatile 配置更新、目标切换归档、去抖状态机、未读巡检、主动聊天调度和持久化。
 
 ## License
 
