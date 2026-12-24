@@ -1,0 +1,58 @@
+{
+  "peerName": "",
+  "selfNames": [],
+  "idleIntervalMs": 15000,
+  "activeIntervalMs": 2000,
+  "activeWindowMs": 180000,
+  "debounceMs": 4000,
+  "maxBatchWaitMs": 30000,
+  "warmupMs": 6000,
+  "proactiveEnabled": false,
+  "proactiveMinPerDay": 2,
+  "proactiveMaxPerDay": 4,
+  "proactiveHighWindows": [
+    {
+      "start": "10:00",
+      "end": "11:45"
+    },
+    {
+      "start": "14:45",
+      "end": "22:45"
+    }
+  ],
+  "proactiveLowWindows": [
+    {
+      "start": "22:45",
+      "end": "24:00"
+    },
+    {
+      "start": "00:00",
+      "end": "05:00"
+    }
+  ],
+  "proactiveLateNightChance": 0.05,
+  "proactiveMinGapMs": 3600000,
+  "proactiveMinSilenceMs": 3600000,
+  "proactiveLatenessMs": 90000,
+  "retryBaseMs": 1000,
+  "retryMaxMs": 15000,
+  "resendBatchMs": 3000,
+  "restartBaseMs": 1000,
+  "restartMaxMs": 30000,
+  "targetSessionId": "",
+  "targetSessionTitle": "",
+  "expectedAgentPreset": "standard",
+  "forbiddenSessionIds": [],
+  "helperPath": "",
+  "stateDir": "",
+  "maxElements": 6000,
+  "maxDepth": 80,
+  "maxTreeBytes": 1048576,
+  "maxMessagesPerSnapshot": 200,
+  "maxBatchMessages": 100,
+  "maxMessageChars": 8000,
+  "helperStartTimeoutMs": 30000,
+  "helperRequestTimeoutMs": 10000,
+  "helperGraceMs": 3000,
+  "logLevel": "info"
+}

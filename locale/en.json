@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "QQ private chat bridge",
+    "description": "A Windows DSH plugin that watches a configured QQ private chat, debounces incoming messages, wakes one chosen DSH chat session to reply once per batch, and can offer optional proactive chat chances. Friend name, target session, and behavior settings can be changed on the plugin configuration page. QQ must stay open and unlocked.",
+    "detail": "docs/DETAIL.md"
+  }
+}

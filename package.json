@@ -1,0 +1,56 @@
+{
+  "name": "dsh-qq-private-chat-bridge",
+  "version": "0.1.0",
+  "description": "A Windows DSH plugin that watches a configured QQ private chat, wakes one chosen DSH session to reply, and can start optional proactive chat chances.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WorldTooBig/dsh-qq-private-chat-bridge.git"
+  },
+  "homepage": "https://github.com/WorldTooBig/dsh-qq-private-chat-bridge#readme",
+  "bugs": {
+    "url": "https://github.com/WorldTooBig/dsh-qq-private-chat-bridge/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "worker.mjs",
+    "src",
+    "locale",
+    "docs",
+    "test",
+    "icon.svg",
+    "config.example.json",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "os": [
+    "win32"
+  ],
+  "scripts": {
+    "test": "node test/run-all.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  }
+}
