@@ -2,6 +2,8 @@
 
 此 Windows 本地插件把 QQ 辅助功能树的读取、原生 helper 握手、轮询、去抖、去重和 ack 重试放在独立 child-process worker 中。DSH Host 插件只校验 worker 帧、维护投递账本，并只对配置的 `targetSessionId` 调用一次 `agent.followup()`。
 
+首次安装的默认值：好友名 `AAA`，主动聊天关闭，目标会话为空（需要填写自己的目标会话 ID 并把好友名改成实际私聊标题）。
+
 在插件页的 **配置** 里可以修改：
 
 - 好友名（顶部私聊标题）与目标 DSH 会话 ID

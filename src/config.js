@@ -1,9 +1,9 @@
 import os from 'node:os'
 import path from 'node:path'
 
-/** Safe distribution defaults: fill peerName/targetSessionId in the plugin form. */
+/** Distribution defaults: peer name AAA, proactive off, target session left for setup. */
 export const DEFAULT_CONFIG = Object.freeze({
-  peerName: '',
+  peerName: 'AAA',
   selfNames: [],
   idleIntervalMs: 15_000,
   activeIntervalMs: 2_000,

@@ -31,7 +31,7 @@ test('Host Config exposes the operator fields as volatile and keeps unrelated se
   assert.equal(Config({ ...raw, peerName: '' }).peerName.get(), '')
   const blank = makeConfig({})
   assert.equal(blank.targetSessionId, '')
-  assert.equal(blank.peerName, '')
+  assert.equal(blank.peerName, 'AAA')
   assert.deepEqual(blank.selfNames, [])
   assert.deepEqual(blank.forbiddenSessionIds, [])
 })
