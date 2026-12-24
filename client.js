@@ -276,7 +276,7 @@ window.__ModuleLoader__.load({
           }),
           h(InputField, {
             label: '目标会话 ID', value: draft.targetSessionId, placeholder: 'session-…',
-            hint: '运行中的 standard 模式 DSH 会话 ID；不要填写 A（创造模式）或旧会话。',
+            hint: '运行中的标准模式（standard）DSH 会话 ID；不要选聊天模式（没有电脑操作工具），不要填写 A（创造模式）或旧会话。',
             'aria-label': '目标会话 ID', onChange: next => set('targetSessionId', next)
           })
         ),
@@ -363,7 +363,7 @@ window.__ModuleLoader__.load({
             }),
             h(InputField, {
               label: '目标会话模式（expectedAgentPreset）', value: draft.expectedAgentPreset,
-              hint: '通常保持 standard。填写 cordis 会被拒绝；其他模式可能没有 CUA 工具。',
+              hint: '必须保持 standard（标准模式）。聊天模式没有电脑操作工具，不能用；填写 cordis 会被拒绝。',
               onChange: next => set('expectedAgentPreset', next)
             }),
             h(SelectField, {

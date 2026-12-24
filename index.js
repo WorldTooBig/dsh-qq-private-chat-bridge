@@ -41,7 +41,7 @@ const editableConfigSchema = {
   peerName: Schema.string().default(DEFAULT_CONFIG.peerName)
     .description('顶部私聊标题中要匹配的好友名').volatile(),
   targetSessionId: Schema.string().default(DEFAULT_CONFIG.targetSessionId)
-    .description('允许被唤醒的 DSH 会话 ID（standard 模式）').volatile(),
+    .description('允许被唤醒的 DSH 会话 ID（必须为标准模式；聊天模式没有电脑操作工具）').volatile(),
   proactiveEnabled: Schema.boolean().default(DEFAULT_CONFIG.proactiveEnabled)
     .description('启用每日随机主动聊天机会').volatile(),
   proactiveMinPerDay: Schema.number().default(DEFAULT_CONFIG.proactiveMinPerDay)
@@ -71,7 +71,7 @@ const editableConfigSchema = {
   targetSessionTitle: Schema.string().default(DEFAULT_CONFIG.targetSessionTitle)
     .description('可选的严格目标标题检查；留空关闭').volatile(),
   expectedAgentPreset: Schema.string().min(1).default(DEFAULT_CONFIG.expectedAgentPreset)
-    .description('目标会话应有的 DSH preset；通常保持 standard').volatile(),
+    .description('目标会话应有的 DSH preset；必须为 standard（标准模式），聊天模式没有电脑操作工具').volatile(),
   proactiveLatenessMs: Schema.number().default(DEFAULT_CONFIG.proactiveLatenessMs)
     .description('主动时段到点后允许延迟触发的上限（毫秒）').volatile(),
   logLevel: Schema.string().default(DEFAULT_CONFIG.logLevel)

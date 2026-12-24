@@ -2,7 +2,7 @@
 
 GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 
-一个面向 **DeepSeek Harness 0.3.0-rc.4+（Windows Desktop）** 的本地插件：用 DSH 自带的 Windows Computer Use native helper 只读观察 QQ 桌面窗口，按配置的好友名匹配私聊标题，把新消息合并成批次，只唤醒一个指定的普通 DSH 会话（`standard` 模式）来实际回复。也可以按每日随机计划提供“主动聊天机会”。
+一个面向 **DeepSeek Harness 0.3.0-rc.4+（Windows Desktop）** 的本地插件：用 DSH 自带的 Windows Computer Use native helper 只读观察 QQ 桌面窗口，按配置的好友名匹配私聊标题，把新消息合并成批次，只唤醒一个指定的**标准模式（`standard`）** DSH 会话，由它使用电脑操作工具实际回复。也可以按每日随机计划提供“主动聊天机会”。
 
 插件不会发送 QQ 消息；QQ 回复始终由被唤醒的目标会话按自身授权、使用电脑操作工具完成。
 
@@ -22,7 +22,7 @@ GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 - Windows 桌面，DSH Desktop 0.3.0-rc.4 或兼容版本
 - DSH 安装中包含 `@deepseek-ai/dsh-cua-windows` native helper
 - QQNT 已登录，桌面未锁屏，QQ 进程仍在运行（窗口可以最小化或关闭到托盘）
-- 目标 DSH 会话是 `standard` 模式并处于 live 状态，且已设置好你的人设/提示词
+- 目标 DSH 会话是**标准模式（`standard`）**并处于 live 状态，且已设置好你的人设/提示词。**不能用聊天模式：聊天模式没有电脑操作工具，无法查看或发送 QQ 消息。**
 - 当前可以打开目标好友的私聊（顶部标题与 `peerName` 一致），也可以停在会话列表或其他聊天；此时会改读会话列表中该好友的未读标记
 
 ## 安装
@@ -39,7 +39,7 @@ GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 
 首次安装时没有默认好友名或目标会话，因此插件只加载配置页，不启动 worker：
 
-1. 在 DSH 新建一个普通聊天会话（`standard`），写好角色提示词，并保持它打开、处于 live。
+1. 在 DSH 新建一个**标准模式（`standard`）**会话（不能用聊天模式），写好角色提示词，并保持它打开、处于 live。
 2. 复制该会话的 `session-…` ID。
 3. 打开 **插件 → QQ 私聊桥接 → 配置**。
 4. 填写：
@@ -81,7 +81,7 @@ GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 - 收到消息后保持活跃（秒，默认 180）
 - 主动时段延迟容忍（秒，默认 90）
 - 严格目标标题检查（可选；留空关闭）
-- 目标会话模式（通常保持 `standard`；`cordis` 会被拒绝）
+- 目标会话模式（必须保持 `standard`；不能用聊天模式，`cordis` 会被拒绝）
 - 日志级别
 - 重试起始/最大间隔、未 ack 批次重发间隔、worker 重启起始/最大退避
 
