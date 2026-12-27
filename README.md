@@ -16,7 +16,7 @@ GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 - 可选主动聊天：每天 2–4 次随机时段、常规时段、深夜低概率时段
 - 独立于主动聊天的每日随机未读巡检：0 点生成当天时间；次数按主动聊天时段总时长向上取整，约每小时 1 次（当前两个时段合计 9 小时 45 分，生成 10 次）；到点检查目标好友行是否有未读，有才发一条纯提醒，没读不打扰。用于补上次错过的唤醒，不做固定间隔重复
 - 在插件页的 **设置** 中修改好友名、目标会话 ID、主动聊天、回复等待、唤醒文案和高级设置
-- 发出的唤醒文案支持预设或自定义正文
+- 两套唤醒文案只编辑中间正文，头尾由插件固定生成；编辑框可一键恢复预设
 - 插件详情页提供可复制的安装地址
 
 > **重要：请保持 QQ 和指定好友的聊天窗口打开，不要关闭聊天窗口（也不要关闭到托盘）。** 关闭窗口后，DSH 的电脑操作即使尝试恢复窗口，也可能无法正常交互，发送语音、文件等操作会失败；纯文字聊天场景通常不受影响。检测未读和唤醒 B 仍可能工作，但不能保证 B 能完成回复操作。
@@ -82,13 +82,18 @@ GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 
 ### 唤醒文案
 
-- **QQ 消息唤醒文案**（`batchMessageMode`）：`preset` 使用当前预设，`custom` 使用 `batchMessageCustom`。用于 QQ 新消息、未读巡检提醒和消息列表变化检查。
-- **主动聊天机会唤醒文案**（`proactiveMessageMode`）：`preset` 使用当前预设，`custom` 使用 `proactiveMessageCustom`。用于每日主动聊天机会。
-- 两套自定义正文都支持变量替换：QQ 消息可用 `{{peerName}}`、`{{batchId}}`；主动机会可用 `{{peerName}}`、`{{proactiveId}}`、`{{scheduledTime}}`（格式 `YYYY-MM-DD HH:MM`，Asia/Shanghai）。
-- 切换到自定义时会带入当前预设正文；最多 12000 个字符。
-- 头尾标记固定，正文全部可自定义：
-  - QQ 消息：`[dsh-qq-private-batch:<批次ID>]` 和 `[批次结束 dsh-qq-private-batch:<批次ID>]`
-  - 主动机会：`[dsh-qq-proactive:<主动机会ID>]` 和 `[主动机会结束 dsh-qq-proactive:<主动机会ID>]`
+两套唤醒消息都由 **固定头 + 可编辑正文 + 固定尾** 组成，设置页会显示实际结构。头尾由插件自动生成，不能编辑；中间正文框始终可见，改完点 **保存** 生效。
+
+- **QQ 消息**（`batchMessageBody`）：用于 QQ 新消息、未读巡检提醒和消息列表变化检查。
+  - 固定头：`[dsh-qq-private-batch:<批次ID>]`、`【QQ 新消息提醒】`
+  - 固定尾：`批次 ID：<批次ID>`、`[批次结束 dsh-qq-private-batch:<批次ID>]`
+  - 正文变量：`{{peerName}}`、`{{batchId}}`
+- **主动聊天机会**（`proactiveMessageBody`）：用于每日主动聊天机会。
+  - 固定头：`[dsh-qq-proactive:<主动机会ID>]`、`【QQ 主动聊天机会（不是 <好友名> 的新消息）】`
+  - 固定尾：`主动机会 ID：<主动机会ID>`、`计划时间：<YYYY-MM-DD HH:MM>（Asia/Shanghai）`、`[主动机会结束 dsh-qq-proactive:<主动机会ID>]`
+  - 正文变量：`{{peerName}}`、`{{proactiveId}}`、`{{scheduledTime}}`（计划时间格式 `YYYY-MM-DD HH:MM`，Asia/Shanghai）
+- 头尾与正文之间会自动补一个空行。正文最多 12000 个字符，不能为空。
+- 每套正文框右上角有 **恢复预设** 按钮：点击只会把编辑框还原为内置预设正文，不会立即保存；再点 **保存** 才生效。预设的完整发送结果与 0.1.8 相同。
 
 ### 高级设置（默认折叠）
 
@@ -150,7 +155,7 @@ $env:ELECTRON_RUN_AS_NODE = '1'
 & $env:DSH_NODE_EXECUTABLE 'test\run-all.mjs'
 ```
 
-发布版共 26 项测试通过，覆盖空配置启动、volatile 配置更新、目标切换归档、去抖状态机、未读巡检、主动聊天调度、唤醒文案预设/自定义和持久化。
+发布版共 28 项测试通过，覆盖空配置启动、volatile 配置更新、目标切换归档、去抖状态机、未读巡检、主动聊天调度、唤醒文案固定头尾与预设同步、0.1.8 旧文案配置迁移和持久化。
 
 ## 更新日志
 

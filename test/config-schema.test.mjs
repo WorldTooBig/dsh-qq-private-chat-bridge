@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { Config } from '../index.js'
 import { DEFAULT_CONFIG, MAX_CUSTOM_MESSAGE_CHARS, makeConfig } from '../src/config.js'
-import { BATCH_MESSAGE_TEMPLATE, PROACTIVE_MESSAGE_TEMPLATE } from '../src/wake-messages.js'
+import { BATCH_MESSAGE_BODY_PRESET, PROACTIVE_MESSAGE_BODY_PRESET } from '../src/wake-messages.js'
 
 test('Host Config exposes the operator fields as volatile and keeps unrelated settings permissive', () => {
   assert.ok(Config.dict.peerName)
@@ -11,7 +11,7 @@ test('Host Config exposes the operator fields as volatile and keeps unrelated se
   for (const key of ['proactiveEnabled', 'proactiveMinPerDay', 'proactiveMaxPerDay',
     'proactiveHighWindows', 'proactiveLateNightChance', 'proactiveMinSilenceMs', 'proactiveMinGapMs',
     'debounceMs', 'maxBatchWaitMs', 'idleIntervalMs', 'activeIntervalMs', 'activeWindowMs',
-    'batchMessageMode', 'batchMessageCustom', 'proactiveMessageMode', 'proactiveMessageCustom',
+    'batchMessageBody', 'proactiveMessageBody',
     'targetSessionTitle', 'expectedAgentPreset', 'proactiveLatenessMs', 'logLevel',
     'retryBaseMs', 'retryMaxMs', 'resendBatchMs', 'restartBaseMs', 'restartMaxMs']) {
     assert.equal(Config.dict[key]?.meta.volatile, true, `${key} should be volatile`)
@@ -36,42 +36,67 @@ test('Host Config exposes the operator fields as volatile and keeps unrelated se
   assert.equal(blank.peerName, 'AAA')
   assert.deepEqual(blank.selfNames, [])
   assert.deepEqual(blank.forbiddenSessionIds, [])
-  assert.equal(blank.batchMessageMode, 'preset')
-  assert.equal(blank.batchMessageCustom, BATCH_MESSAGE_TEMPLATE)
-  assert.equal(blank.proactiveMessageMode, 'preset')
-  assert.equal(blank.proactiveMessageCustom, PROACTIVE_MESSAGE_TEMPLATE)
+  assert.equal(blank.batchMessageBody, BATCH_MESSAGE_BODY_PRESET)
+  assert.equal(blank.proactiveMessageBody, PROACTIVE_MESSAGE_BODY_PRESET)
 })
 
-test('wake message settings use preset or custom and validate custom bodies', () => {
-  assert.throws(() => makeConfig({ batchMessageMode: 'other' }), /batchMessageMode/)
-  assert.throws(() => makeConfig({ proactiveMessageMode: 'other' }), /proactiveMessageMode/)
-  assert.throws(() => makeConfig({ batchMessageMode: 'custom', batchMessageCustom: '   ' }), /batchMessageCustom/)
-  assert.throws(() => makeConfig({ proactiveMessageMode: 'custom', proactiveMessageCustom: '' }), /proactiveMessageCustom/)
-  assert.throws(() => makeConfig({
-    batchMessageMode: 'custom', batchMessageCustom: 'x'.repeat(MAX_CUSTOM_MESSAGE_CHARS + 1)
-  }), /batchMessageCustom/)
-  assert.throws(() => makeConfig({
-    proactiveMessageMode: 'custom', proactiveMessageCustom: 'x'.repeat(MAX_CUSTOM_MESSAGE_CHARS + 1)
-  }), /proactiveMessageCustom/)
-
-  const preset = makeConfig({
-    batchMessageMode: 'preset', batchMessageCustom: '',
-    proactiveMessageMode: 'preset', proactiveMessageCustom: ''
-  })
-  assert.equal(preset.batchMessageCustom, '')
-  assert.equal(preset.proactiveMessageCustom, '')
+test('wake message bodies are validated while preserving editable text', () => {
+  for (const name of ['batchMessageBody', 'proactiveMessageBody']) {
+    assert.throws(() => makeConfig({ [name]: '   ' }), new RegExp(name))
+    assert.throws(() => makeConfig({ [name]: 123 }), new RegExp(name))
+    assert.throws(() => makeConfig({ [name]: 'x'.repeat(MAX_CUSTOM_MESSAGE_CHARS + 1) }), new RegExp(name))
+  }
 
   const custom = makeConfig({
-    batchMessageMode: 'custom', batchMessageCustom: '  自定义 {{peerName}}  ',
-    proactiveMessageMode: 'custom', proactiveMessageCustom: '自定义 {{proactiveId}}  '
+    batchMessageBody: '  自定义 {{peerName}}  ',
+    proactiveMessageBody: '自定义 {{proactiveId}}  '
   })
-  assert.equal(custom.batchMessageCustom, '自定义 {{peerName}}')
-  assert.equal(custom.proactiveMessageCustom, '自定义 {{proactiveId}}')
+  assert.equal(custom.batchMessageBody, '自定义 {{peerName}}')
+  assert.equal(custom.proactiveMessageBody, '自定义 {{proactiveId}}')
 
   const atLimit = makeConfig({
-    batchMessageMode: 'custom', batchMessageCustom: 'x'.repeat(MAX_CUSTOM_MESSAGE_CHARS),
-    proactiveMessageMode: 'custom', proactiveMessageCustom: 'y'.repeat(MAX_CUSTOM_MESSAGE_CHARS)
+    batchMessageBody: 'x'.repeat(MAX_CUSTOM_MESSAGE_CHARS),
+    proactiveMessageBody: 'y'.repeat(MAX_CUSTOM_MESSAGE_CHARS)
   })
-  assert.equal(atLimit.batchMessageCustom.length, MAX_CUSTOM_MESSAGE_CHARS)
-  assert.equal(atLimit.proactiveMessageCustom.length, MAX_CUSTOM_MESSAGE_CHARS)
+  assert.equal(atLimit.batchMessageBody.length, MAX_CUSTOM_MESSAGE_CHARS)
+  assert.equal(atLimit.proactiveMessageBody.length, MAX_CUSTOM_MESSAGE_CHARS)
+})
+
+test('legacy preset/custom fields migrate into fixed-envelope message bodies', () => {
+  const legacyBatchBody = [
+    '【QQ 新消息提醒】',
+    '旧正文 {{peerName}}',
+    '',
+    '批次 ID：{{batchId}}'
+  ].join('\n')
+  const legacyProactiveBody = [
+    '【QQ 主动聊天机会（不是 {{peerName}} 的新消息）】',
+    '旧主动正文',
+    '',
+    '主动机会 ID：{{proactiveId}}',
+    '计划时间：{{scheduledTime}}（Asia/Shanghai）'
+  ].join('\n')
+
+  const migrated = makeConfig({
+    batchMessageMode: 'custom', batchMessageCustom: legacyBatchBody,
+    proactiveMessageMode: 'custom', proactiveMessageCustom: legacyProactiveBody
+  })
+  assert.equal(migrated.batchMessageBody, '旧正文 {{peerName}}')
+  assert.equal(migrated.proactiveMessageBody, '旧主动正文')
+  for (const field of ['batchMessageMode', 'batchMessageCustom', 'proactiveMessageMode', 'proactiveMessageCustom']) {
+    assert.equal(Object.hasOwn(migrated, field), false)
+  }
+
+  const preset = makeConfig({
+    batchMessageMode: 'preset', batchMessageCustom: legacyBatchBody,
+    proactiveMessageMode: 'preset', proactiveMessageCustom: legacyProactiveBody
+  })
+  assert.equal(preset.batchMessageBody, BATCH_MESSAGE_BODY_PRESET)
+  assert.equal(preset.proactiveMessageBody, PROACTIVE_MESSAGE_BODY_PRESET)
+
+  const newer = makeConfig({
+    batchMessageMode: 'custom', batchMessageCustom: legacyBatchBody,
+    batchMessageBody: '新版正文'
+  })
+  assert.equal(newer.batchMessageBody, '新版正文')
 })

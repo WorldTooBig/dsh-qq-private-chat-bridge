@@ -1,7 +1,7 @@
 import os from 'node:os'
 import path from 'node:path'
 
-import { BATCH_MESSAGE_TEMPLATE, PROACTIVE_MESSAGE_TEMPLATE } from './wake-messages.js'
+import { BATCH_MESSAGE_BODY_PRESET, PROACTIVE_MESSAGE_BODY_PRESET } from './wake-messages.js'
 
 export const MAX_CUSTOM_MESSAGE_CHARS = 12_000
 
@@ -14,8 +14,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   activeWindowMs: 180_000,
   debounceMs: 4_000,
   maxBatchWaitMs: 30_000,
-  batchMessageMode: 'preset',
-  batchMessageCustom: BATCH_MESSAGE_TEMPLATE,
+  batchMessageBody: BATCH_MESSAGE_BODY_PRESET,
   warmupMs: 6_000,
   proactiveEnabled: false,
   proactiveMinPerDay: 2,
@@ -32,8 +31,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   proactiveMinGapMs: 3_600_000,
   proactiveMinSilenceMs: 3_600_000,
   proactiveLatenessMs: 90_000,
-  proactiveMessageMode: 'preset',
-  proactiveMessageCustom: PROACTIVE_MESSAGE_TEMPLATE,
+  proactiveMessageBody: PROACTIVE_MESSAGE_BODY_PRESET,
   retryBaseMs: 1_000,
   retryMaxMs: 15_000,
   resendBatchMs: 3_000,
@@ -60,12 +58,72 @@ export const DEFAULT_CONFIG = Object.freeze({
 })
 
 const CONFIG_KEYS = new Set(Object.keys(DEFAULT_CONFIG))
+const LEGACY_MESSAGE_FIELDS = [
+  'batchMessageMode', 'batchMessageCustom', 'proactiveMessageMode', 'proactiveMessageCustom'
+]
 
 function integer (name, value, min, max = 2 ** 31 - 1) {
   if (!Number.isInteger(value) || value < min || value > max) {
     throw new Error(`qq-private-chat-bridge: ${name} must be an integer between ${min} and ${max}`)
   }
   return value
+}
+
+function stripLegacyBatchEnvelope (text) {
+  const lines = String(text).replace(/\r\n?/g, '\n').trim().split('\n')
+  if (lines[0]?.trim() === '【QQ 新消息提醒】') lines.shift()
+  while (lines.length > 0) {
+    const last = lines[lines.length - 1].trim()
+    if (last === '' || /^批次 ID：/.test(last)) {
+      lines.pop()
+      continue
+    }
+    break
+  }
+  return lines.join('\n').trim()
+}
+
+function stripLegacyProactiveEnvelope (text) {
+  const lines = String(text).replace(/\r\n?/g, '\n').trim().split('\n')
+  const first = lines[0]?.trim() ?? ''
+  if (first.startsWith('【QQ 主动聊天机会（不是 ') && first.endsWith(' 的新消息）】')) lines.shift()
+  while (lines.length > 0) {
+    const last = lines[lines.length - 1].trim()
+    if (last === '' || /^主动机会 ID：/.test(last) || /^计划时间：.*（Asia\/Shanghai）$/.test(last)) {
+      lines.pop()
+      continue
+    }
+    break
+  }
+  return lines.join('\n').trim()
+}
+
+/**
+ * Migrate the 0.1.7/0.1.8 mode + custom fields without dropping a user's
+ * custom text. Fixed heading/ID/time lines were inside those old custom
+ * bodies; strip only a matching envelope so 0.1.9 can generate it once.
+ */
+function migrateLegacyMessageConfig (raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
+  const input = { ...raw }
+  const hasLegacy = LEGACY_MESSAGE_FIELDS.some(key => Object.hasOwn(input, key))
+  if (hasLegacy) {
+    const migrate = (bodyKey, modeKey, customKey, strip) => {
+      const existing = typeof input[bodyKey] === 'string' ? input[bodyKey].trim() : ''
+      if (existing) return
+      const custom = input[modeKey] === 'custom' && typeof input[customKey] === 'string'
+        ? strip(input[customKey])
+        : ''
+      if (custom) input[bodyKey] = custom
+      else delete input[bodyKey]
+    }
+    migrate('batchMessageBody', 'batchMessageMode', 'batchMessageCustom', stripLegacyBatchEnvelope)
+    migrate('proactiveMessageBody', 'proactiveMessageMode', 'proactiveMessageCustom', stripLegacyProactiveEnvelope)
+    for (const key of LEGACY_MESSAGE_FIELDS) delete input[key]
+  }
+  if (input.batchMessageBody === undefined) delete input.batchMessageBody
+  if (input.proactiveMessageBody === undefined) delete input.proactiveMessageBody
+  return input
 }
 
 /**
@@ -76,10 +134,11 @@ export function makeConfig (raw = {}) {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('qq-private-chat-bridge: config must be an object')
   }
-  for (const key of Object.keys(raw)) {
+  const source = migrateLegacyMessageConfig(raw)
+  for (const key of Object.keys(source)) {
     if (!CONFIG_KEYS.has(key)) throw new Error(`qq-private-chat-bridge: unknown config key "${key}"`)
   }
-  const merged = { ...DEFAULT_CONFIG, ...raw }
+  const merged = { ...DEFAULT_CONFIG, ...source }
   const config = /** @type {Record<string, any>} */ ({
     ...merged,
     selfNames: [...merged.selfNames],
@@ -165,25 +224,17 @@ export function makeConfig (raw = {}) {
   if (!['debug', 'info', 'warn', 'error'].includes(config.logLevel)) {
     throw new Error('qq-private-chat-bridge: logLevel must be debug, info, warn or error')
   }
-  for (const name of ['batchMessageMode', 'proactiveMessageMode']) {
-    if (!['preset', 'custom'].includes(config[name])) {
-      throw new Error(`qq-private-chat-bridge: ${name} must be preset or custom`)
-    }
-  }
-  for (const name of ['batchMessageCustom', 'proactiveMessageCustom']) {
+  for (const name of ['batchMessageBody', 'proactiveMessageBody']) {
     if (typeof config[name] !== 'string') {
       throw new Error(`qq-private-chat-bridge: ${name} must be a string`)
     }
     config[name] = config[name].trim()
+    if (config[name].length === 0) {
+      throw new Error(`qq-private-chat-bridge: ${name} must not be empty`)
+    }
     if (config[name].length > MAX_CUSTOM_MESSAGE_CHARS) {
       throw new Error(`qq-private-chat-bridge: ${name} must be at most ${MAX_CUSTOM_MESSAGE_CHARS} characters`)
     }
-  }
-  if (config.batchMessageMode === 'custom' && config.batchMessageCustom.length === 0) {
-    throw new Error('qq-private-chat-bridge: batchMessageCustom must not be empty when batchMessageMode is custom')
-  }
-  if (config.proactiveMessageMode === 'custom' && config.proactiveMessageCustom.length === 0) {
-    throw new Error('qq-private-chat-bridge: proactiveMessageCustom must not be empty when proactiveMessageMode is custom')
   }
   return config
 }

@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { workerConfigOf } from './config.js'
 import { readJsonSync, writeJsonAtomicSync } from './log.js'
-import { BATCH_MESSAGE_TEMPLATE, PROACTIVE_MESSAGE_TEMPLATE, renderMessageTemplate } from './wake-messages.js'
+import { BATCH_MESSAGE_BODY_PRESET, PROACTIVE_MESSAGE_BODY_PRESET, renderMessageTemplate } from './wake-messages.js'
 
 function safeError (error) {
   if (error instanceof Error) return `${error.name}: ${error.message}`.slice(0, 1000)
@@ -52,8 +52,8 @@ export function makeHostMessage (batch, config = {}) {
   const peer = typeof batch.peerName === 'string' && batch.peerName.trim()
     ? batch.peerName.trim().replace(/[\r\n]+/g, ' ')
     : '对方'
-  const custom = typeof config.batchMessageCustom === 'string' ? config.batchMessageCustom.trim() : ''
-  const bodyTemplate = config.batchMessageMode === 'custom' && custom.length > 0 ? custom : BATCH_MESSAGE_TEMPLATE
+  const custom = typeof config.batchMessageBody === 'string' ? config.batchMessageBody.trim() : ''
+  const bodyTemplate = custom.length > 0 ? custom : BATCH_MESSAGE_BODY_PRESET
   const body = renderMessageTemplate(bodyTemplate, {
     peerName: peer,
     batchId: batch.batchId
@@ -61,7 +61,10 @@ export function makeHostMessage (batch, config = {}) {
   const marker = `[dsh-qq-private-batch:${batch.batchId}]`
   const text = [
     marker,
+    '【QQ 新消息提醒】',
     body,
+    '',
+    `批次 ID：${batch.batchId}`,
     `[批次结束 dsh-qq-private-batch:${batch.batchId}]`
   ].join('\n')
   return {
@@ -98,8 +101,8 @@ export function makeProactiveMessage (event, config = {}) {
     ? options.peerName.trim().replace(/[\r\n]+/g, ' ')
     : '对方'
   const scheduledTime = shanghaiMinuteLabel(event.scheduledAt)
-  const custom = typeof options.proactiveMessageCustom === 'string' ? options.proactiveMessageCustom.trim() : ''
-  const bodyTemplate = options.proactiveMessageMode === 'custom' && custom.length > 0 ? custom : PROACTIVE_MESSAGE_TEMPLATE
+  const custom = typeof options.proactiveMessageBody === 'string' ? options.proactiveMessageBody.trim() : ''
+  const bodyTemplate = custom.length > 0 ? custom : PROACTIVE_MESSAGE_BODY_PRESET
   const body = renderMessageTemplate(bodyTemplate, {
     peerName: peer,
     proactiveId: event.id,
@@ -108,7 +111,11 @@ export function makeProactiveMessage (event, config = {}) {
   const marker = `[dsh-qq-proactive:${event.id}]`
   const text = [
     marker,
+    `【QQ 主动聊天机会（不是 ${peer} 的新消息）】`,
     body,
+    '',
+    `主动机会 ID：${event.id}`,
+    `计划时间：${scheduledTime}（Asia/Shanghai）`,
     `[主动机会结束 dsh-qq-proactive:${event.id}]`
   ].join('\n')
   return {
