@@ -409,12 +409,28 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots'],
+      inject: ['slots', 'configForms'],
       apply(ctx) {
-        ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
-          name: 'plugins.row.config',
-          key: 'dsh-qq-private-chat-bridge#qq-private-chat-bridge'
-        }, ConfigPage))
+        const configForm = ctx.configForms.get('qq-private-chat-bridge')
+        function BundleConfigPage (props) {
+          const [state, setState] = useState(() => configForm.getSnapshot())
+          useEffect(() => {
+            const sync = () => setState(configForm.getSnapshot())
+            sync()
+            return configForm.subscribe(sync)
+          }, [configForm])
+          return h(ConfigPage, {
+            view: props.view,
+            form: {
+              state,
+              mutate: (operations, revision) => configForm.mutate(operations, revision)
+            }
+          })
+        }
+        ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+          name: 'plugins.bundle.config',
+          key: 'dsh-qq-private-chat-bridge'
+        }, BundleConfigPage))
       }
     }
   }

@@ -1,4 +1,4 @@
-# Installed without a target. Open Plugins -> QQ 私聊桥接 -> 配置 and fill
+# Installed without a target. Open Plugins -> QQ 私聊桥接 -> 设置 and fill
 # the friend name and a live standard-mode session ID.
 - insert:
     - id: qq-private-chat-bridge

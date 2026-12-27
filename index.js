@@ -162,7 +162,7 @@ export function apply (ctx, rawConfig = {}) {
       throw new Error('qq-private-chat-bridge: targetSessionId is on the forbidden-session list (creator session A and old conversations are protected)')
     }
     if (candidate.expectedAgentPreset === 'cordis') {
-      throw new Error('qq-private-chat-bridge: expectedAgentPreset must identify the ordinary chat preset, not cordis creator mode')
+      throw new Error('qq-private-chat-bridge: expectedAgentPreset must identify the standard preset, not cordis creator mode')
     }
     return true
   }
@@ -241,7 +241,7 @@ export function apply (ctx, rawConfig = {}) {
     if (nextConfig.targetSessionId) {
       await activate(nextConfig)
     } else {
-      logger.info('awaiting_configuration', { message: 'set peerName and targetSessionId in the plugin configuration page' })
+      logger.info('awaiting_configuration', { message: 'set peerName and targetSessionId in the plugin settings page' })
     }
   }
 

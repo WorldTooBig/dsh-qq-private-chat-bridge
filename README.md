@@ -15,7 +15,7 @@ GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 - 文本、图片、表情、语音、视频、文件等消息都会触发唤醒；通知不附消息正文或占位符，由目标会话自己查看 QQ 窗口
 - 可选主动聊天：每天 2–4 次随机时段、常规时段、深夜低概率时段
 - 独立于主动聊天的每日随机未读巡检：0 点生成当天时间；次数按主动聊天时段总时长向上取整，约每小时 1 次（当前两个时段合计 9 小时 45 分，生成 10 次）；到点检查目标好友行是否有未读，有才发一条纯提醒，没读不打扰。用于补上次错过的唤醒，不做固定间隔重复
-- 在插件页的 **配置** 中修改好友名、目标会话 ID、主动聊天、回复等待和高级设置
+- 在插件页的 **设置** 中修改好友名、目标会话 ID、主动聊天、回复等待和高级设置
 
 > **重要：请保持 QQ 和指定好友的聊天窗口打开，不要关闭聊天窗口（也不要关闭到托盘）。** 关闭窗口后，DSH 的电脑操作即使尝试恢复窗口，也可能无法正常交互，发送语音、文件等操作会失败；纯文字聊天场景通常不受影响。检测未读和唤醒 B 仍可能工作，但不能保证 B 能完成回复操作。
 
@@ -39,11 +39,11 @@ GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 
 ### 首次配置
 
-首次安装时默认好友名是 `AAA`、主动聊天默认关闭、目标会话为空，因此插件只加载配置页，不启动 worker：
+首次安装时默认好友名是 `AAA`、主动聊天默认关闭、目标会话为空，因此插件只加载设置页，不启动 worker：
 
 1. 在 DSH 新建一个**标准模式（`standard`）**会话（不能用聊天模式），写好角色提示词，并保持它打开、处于 live。
 2. 复制该会话的 `session-…` ID。
-3. 打开 **插件 → QQ 私聊桥接 → 配置**。
+3. 打开 **插件 → QQ 私聊桥接 → 设置**。
 4. 填写：
    - **好友名（顶部私聊标题）**：初始默认 `AAA`；改成实际好友名（必须与 QQ 顶部标题精确一致）
    - **目标会话 ID**：上一步复制的 `session-…` ID
@@ -52,7 +52,7 @@ GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 
 > 目标会话需要提前存在并保持在线；插件不会自动创建会话、打开会话或恢复会话。目标不在线时 Host 会暂时拒绝并重试，直到目标上线。
 
-## 配置页
+## 设置页
 
 页面分四块：
 
@@ -87,7 +87,7 @@ GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 - 日志级别
 - 重试起始/最大间隔、未 ack 批次重发间隔、worker 重启起始/最大退避
 
-`peerName`、`targetSessionId` 以及上述字段在插件配置页里修改后自动保存到 DSH profile 并重新配置 supervisor。只有 `targetSessionId` 改变时，旧基线、投递账本和主动计划会被归档到 `plugin-state/dsh-qq-private-chat-bridge/archive-target-change-<时间>/` 再以空基线启动新目标；其他设置变化保留当前基线。
+`peerName`、`targetSessionId` 以及上述字段在插件设置页里修改后自动保存到 DSH profile 并重新配置 supervisor。只有 `targetSessionId` 改变时，旧基线、投递账本和主动计划会被归档到 `plugin-state/dsh-qq-private-chat-bridge/archive-target-change-<时间>/` 再以空基线启动新目标；其他设置变化保留当前基线。
 
 主动聊天的开关、安静时间、延迟容忍立即影响当前计划；每天次数、常规时段、深夜概率、最小间隔用于之后新生成的每日计划，当天已有计划会保留，避免重复或超发。
 

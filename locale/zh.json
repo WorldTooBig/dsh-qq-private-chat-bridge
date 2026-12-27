@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "QQ 私聊桥接",
-    "description": "独立 worker 只读观察配置的 Windows QQ 私聊，去抖后用批次 ID 唤醒指定的普通 DSH 会话一次，并可按每日随机计划提供主动聊天机会。好友名、目标会话和行为设置可在插件配置页修改。需要 QQ 保持打开且未锁屏。",
+    "description": "独立 worker 只读观察配置的 Windows QQ 私聊，去抖后用批次 ID 唤醒指定的标准模式（standard）DSH 会话一次，并可按每日随机计划提供主动聊天机会。好友名、目标会话和行为设置可在插件设置中修改。需要 QQ 保持打开且未锁屏。",
     "detail": "docs/DETAIL.md"
   }
 }
