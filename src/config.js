@@ -1,6 +1,10 @@
 import os from 'node:os'
 import path from 'node:path'
 
+import { BATCH_MESSAGE_TEMPLATE, PROACTIVE_MESSAGE_TEMPLATE } from './wake-messages.js'
+
+export const MAX_CUSTOM_MESSAGE_CHARS = 12_000
+
 /** Distribution defaults: peer name AAA, proactive off, target session left for setup. */
 export const DEFAULT_CONFIG = Object.freeze({
   peerName: 'AAA',
@@ -10,6 +14,8 @@ export const DEFAULT_CONFIG = Object.freeze({
   activeWindowMs: 180_000,
   debounceMs: 4_000,
   maxBatchWaitMs: 30_000,
+  batchMessageMode: 'preset',
+  batchMessageCustom: BATCH_MESSAGE_TEMPLATE,
   warmupMs: 6_000,
   proactiveEnabled: false,
   proactiveMinPerDay: 2,
@@ -26,6 +32,8 @@ export const DEFAULT_CONFIG = Object.freeze({
   proactiveMinGapMs: 3_600_000,
   proactiveMinSilenceMs: 3_600_000,
   proactiveLatenessMs: 90_000,
+  proactiveMessageMode: 'preset',
+  proactiveMessageCustom: PROACTIVE_MESSAGE_TEMPLATE,
   retryBaseMs: 1_000,
   retryMaxMs: 15_000,
   resendBatchMs: 3_000,
@@ -156,6 +164,26 @@ export function makeConfig (raw = {}) {
   if (config.restartBaseMs > config.restartMaxMs) throw new Error('qq-private-chat-bridge: restartBaseMs exceeds restartMaxMs')
   if (!['debug', 'info', 'warn', 'error'].includes(config.logLevel)) {
     throw new Error('qq-private-chat-bridge: logLevel must be debug, info, warn or error')
+  }
+  for (const name of ['batchMessageMode', 'proactiveMessageMode']) {
+    if (!['preset', 'custom'].includes(config[name])) {
+      throw new Error(`qq-private-chat-bridge: ${name} must be preset or custom`)
+    }
+  }
+  for (const name of ['batchMessageCustom', 'proactiveMessageCustom']) {
+    if (typeof config[name] !== 'string') {
+      throw new Error(`qq-private-chat-bridge: ${name} must be a string`)
+    }
+    config[name] = config[name].trim()
+    if (config[name].length > MAX_CUSTOM_MESSAGE_CHARS) {
+      throw new Error(`qq-private-chat-bridge: ${name} must be at most ${MAX_CUSTOM_MESSAGE_CHARS} characters`)
+    }
+  }
+  if (config.batchMessageMode === 'custom' && config.batchMessageCustom.length === 0) {
+    throw new Error('qq-private-chat-bridge: batchMessageCustom must not be empty when batchMessageMode is custom')
+  }
+  if (config.proactiveMessageMode === 'custom' && config.proactiveMessageCustom.length === 0) {
+    throw new Error('qq-private-chat-bridge: proactiveMessageCustom must not be empty when proactiveMessageMode is custom')
   }
   return config
 }

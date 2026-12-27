@@ -62,6 +62,14 @@ const editableConfigSchema = {
     .description('最后一条新消息后的去抖等待（毫秒）').volatile(),
   maxBatchWaitMs: Schema.number().default(DEFAULT_CONFIG.maxBatchWaitMs)
     .description('一个批次从首条来信起的最长等待（毫秒）').volatile(),
+  batchMessageMode: Schema.string().default(DEFAULT_CONFIG.batchMessageMode)
+    .description('QQ 唤醒文案模式：preset 使用当前预设，custom 使用自定义正文').volatile(),
+  batchMessageCustom: Schema.string().default(DEFAULT_CONFIG.batchMessageCustom)
+    .description('QQ 唤醒自定义正文；可用 {{peerName}}、{{batchId}}').volatile(),
+  proactiveMessageMode: Schema.string().default(DEFAULT_CONFIG.proactiveMessageMode)
+    .description('主动聊天机会文案模式：preset 使用当前预设，custom 使用自定义正文').volatile(),
+  proactiveMessageCustom: Schema.string().default(DEFAULT_CONFIG.proactiveMessageCustom)
+    .description('主动聊天机会自定义正文；可用 {{peerName}}、{{proactiveId}}、{{scheduledTime}}').volatile(),
   idleIntervalMs: Schema.number().default(DEFAULT_CONFIG.idleIntervalMs)
     .description('空闲时轮询间隔（毫秒）').volatile(),
   activeIntervalMs: Schema.number().default(DEFAULT_CONFIG.activeIntervalMs)

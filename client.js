@@ -6,6 +6,11 @@ window.__ModuleLoader__.load({
     const { useEffect, useState } = React
     const TARGET_PATTERN = /^session-[0-9a-f-]+$/i
     const LOG_LEVELS = ['debug', 'info', 'warn', 'error']
+    const MAX_CUSTOM_MESSAGE_CHARS = 12_000
+    const MESSAGE_MODE_OPTIONS = [
+      { value: 'preset', label: '预设（当前文案）' },
+      { value: 'custom', label: '自定义' }
+    ]
 
     const styles = {
       section: {
@@ -73,6 +78,10 @@ window.__ModuleLoader__.load({
         proactiveMinGapMinutes: numberText(current.proactiveMinGapMs, 60_000),
         debounceSeconds: numberText(current.debounceMs, 1_000),
         maxBatchWaitSeconds: numberText(current.maxBatchWaitMs, 1_000),
+        batchMessageMode: current.batchMessageMode === 'custom' ? 'custom' : 'preset',
+        batchMessageCustom: plainText(current.batchMessageCustom),
+        proactiveMessageMode: current.proactiveMessageMode === 'custom' ? 'custom' : 'preset',
+        proactiveMessageCustom: plainText(current.proactiveMessageCustom),
         idleSeconds: numberText(current.idleIntervalMs, 1_000),
         activeSeconds: numberText(current.activeIntervalMs, 1_000),
         activeWindowSeconds: numberText(current.activeWindowMs, 1_000),
@@ -132,6 +141,23 @@ window.__ModuleLoader__.load({
       const maxBatchWaitMs = Math.round(numberFrom(draft, 'maxBatchWaitSeconds', '最长合并等待', 0.001, 100000) * 1_000)
       if (maxBatchWaitMs < debounceMs) throw new Error('最长合并等待不能小于最后一条消息后的等待。')
 
+      const batchMessageMode = String(draft.batchMessageMode ?? 'preset')
+      if (!['preset', 'custom'].includes(batchMessageMode)) throw new Error('QQ 消息唤醒文案模式无效。')
+      const batchMessageCustom = String(draft.batchMessageCustom ?? '').trim()
+      if (batchMessageMode === 'custom' && batchMessageCustom.length === 0) throw new Error('QQ 消息唤醒自定义文案不能为空。')
+      if (batchMessageCustom.length > MAX_CUSTOM_MESSAGE_CHARS) {
+        throw new Error(`QQ 消息唤醒自定义文案不能超过 ${MAX_CUSTOM_MESSAGE_CHARS} 个字符。`)
+      }
+      const proactiveMessageMode = String(draft.proactiveMessageMode ?? 'preset')
+      if (!['preset', 'custom'].includes(proactiveMessageMode)) throw new Error('主动聊天机会文案模式无效。')
+      const proactiveMessageCustom = String(draft.proactiveMessageCustom ?? '').trim()
+      if (proactiveMessageMode === 'custom' && proactiveMessageCustom.length === 0) {
+        throw new Error('主动聊天机会自定义文案不能为空。')
+      }
+      if (proactiveMessageCustom.length > MAX_CUSTOM_MESSAGE_CHARS) {
+        throw new Error(`主动聊天机会自定义文案不能超过 ${MAX_CUSTOM_MESSAGE_CHARS} 个字符。`)
+      }
+
       const idleIntervalMs = Math.round(numberFrom(draft, 'idleSeconds', '空闲轮询间隔', 0.001, 100000) * 1_000)
       const activeIntervalMs = Math.round(numberFrom(draft, 'activeSeconds', '活跃轮询间隔', 0.001, 100000) * 1_000)
       if (activeIntervalMs > idleIntervalMs) throw new Error('活跃轮询间隔不能大于空闲轮询间隔。')
@@ -163,6 +189,10 @@ window.__ModuleLoader__.load({
         proactiveMinGapMs: minGapMs,
         debounceMs,
         maxBatchWaitMs,
+        batchMessageMode,
+        batchMessageCustom,
+        proactiveMessageMode,
+        proactiveMessageCustom,
         idleIntervalMs,
         activeIntervalMs,
         activeWindowMs,
@@ -203,8 +233,23 @@ window.__ModuleLoader__.load({
       return h('label', { style: styles.field },
         h('span', { style: styles.label }, label),
         h('select', { style: styles.select, value, onChange: event => onChange(event.target.value) },
-          options.map(option => h('option', { key: option, value: option }, option))
+          options.map(option => {
+            const optionValue = typeof option === 'object' ? option.value : option
+            const optionLabel = typeof option === 'object' ? option.label : option
+            return h('option', { key: optionValue, value: optionValue }, optionLabel)
+          })
         ),
+        hint ? h('p', { style: styles.hint }, hint) : null
+      )
+    }
+
+    function TextAreaField ({ label, hint, value, onChange, rows = 8, ...rest }) {
+      return h('label', { style: styles.field },
+        h('span', { style: styles.label }, label),
+        h('textarea', {
+          style: { ...styles.input, minHeight: '160px', resize: 'vertical', lineHeight: 1.45 },
+          rows, value, onChange: event => onChange(event.target.value), spellCheck: false, ...rest
+        }),
         hint ? h('p', { style: styles.hint }, hint) : null
       )
     }
@@ -222,7 +267,7 @@ window.__ModuleLoader__.load({
         setDraft(toDraft(JSON.parse(acceptedSignature)))
       }, [acceptedSignature])
 
-      if (view === 'summary') return h('span', null, '好友名、目标会话与行为设置')
+      if (view === 'summary') return h('span', null, '好友名、目标会话、行为与唤醒文案设置')
       if (!form || !snapshot || snapshot.value === undefined) {
         return h('p', { style: styles.intro }, '配置正在加载；若持续不可用，请重新启用插件或刷新页面。')
       }
@@ -333,6 +378,36 @@ window.__ModuleLoader__.load({
             onChange: next => set('maxBatchWaitSeconds', next)
           })
         ),
+
+        h('h3', { style: styles.heading }, '唤醒文案'),
+        h('p', { style: styles.hint },
+          '发给目标会话的唤醒消息。头尾的 dsh-qq-private-batch / dsh-qq-proactive 标记由插件自动添加，中间正文可选预设或自定义。'),
+        h(SelectField, {
+          label: 'QQ 消息唤醒文案', value: draft.batchMessageMode, options: MESSAGE_MODE_OPTIONS,
+          hint: '用于 QQ 新消息、未读巡检提醒和消息列表变化检查；预设即当前文案，切换到自定义时会带入预设正文。',
+          onChange: next => set('batchMessageMode', next)
+        }),
+        draft.batchMessageMode === 'custom'
+          ? h(TextAreaField, {
+              label: '自定义 QQ 消息唤醒正文', value: draft.batchMessageCustom, rows: 12,
+              maxLength: MAX_CUSTOM_MESSAGE_CHARS,
+              hint: `可用变量：{{peerName}}（好友名）、{{batchId}}（批次 ID）。最多 ${MAX_CUSTOM_MESSAGE_CHARS} 个字符；头尾批次标记自动保留。`,
+              onChange: next => set('batchMessageCustom', next)
+            })
+          : null,
+        h(SelectField, {
+          label: '主动聊天机会唤醒文案', value: draft.proactiveMessageMode, options: MESSAGE_MODE_OPTIONS,
+          hint: '用于每日主动聊天机会；预设即当前文案，切换到自定义时会带入预设正文。',
+          onChange: next => set('proactiveMessageMode', next)
+        }),
+        draft.proactiveMessageMode === 'custom'
+          ? h(TextAreaField, {
+              label: '自定义主动聊天机会正文', value: draft.proactiveMessageCustom, rows: 12,
+              maxLength: MAX_CUSTOM_MESSAGE_CHARS,
+              hint: `可用变量：{{peerName}}（好友名）、{{proactiveId}}（主动机会 ID）、{{scheduledTime}}（计划时间，Asia/Shanghai，格式 YYYY-MM-DD HH:MM）。最多 ${MAX_CUSTOM_MESSAGE_CHARS} 个字符；头尾主动机会标记自动保留。`,
+              onChange: next => set('proactiveMessageCustom', next)
+            })
+          : null,
 
         h('details', { style: styles.details },
           h('summary', { style: styles.summary }, '高级设置（轮询、超时、重试与标题检查）'),
