@@ -423,45 +423,6 @@ window.__ModuleLoader__.load({
           })
         ),
 
-        h('h3', { style: styles.heading }, '主动聊天'),
-        h(CheckField, {
-          label: '启用每日主动聊天机会', checked: draft.proactiveEnabled === true,
-          hint: '关闭后仍会处理好友来信；只是不再按随机时段主动唤醒 B。',
-          onChange: next => set('proactiveEnabled', next)
-        }),
-        h('div', { style: styles.grid },
-          h(InputField, {
-            label: '每天最少次数', type: 'number', min: 1, max: 100, step: 'any', value: draft.proactiveMinPerDay,
-            hint: '每天随机计划的最少主动次数。', onChange: next => set('proactiveMinPerDay', next)
-          }),
-          h(InputField, {
-            label: '每天最多次数', type: 'number', min: 1, max: 100, step: 'any', value: draft.proactiveMaxPerDay,
-            hint: '每天随机计划的最多主动次数。', onChange: next => set('proactiveMaxPerDay', next)
-          }),
-          h(InputField, {
-            label: '深夜主动概率（%）', type: 'number', min: 0, max: 100, step: 'any', value: draft.proactiveLateNightChancePct,
-            hint: '0–100；5 表示每天 5% 概率把最多一个时段放在 22:45–次日 05:00。',
-            onChange: next => set('proactiveLateNightChancePct', next)
-          }),
-          h(InputField, {
-            label: '主动前安静时间（分钟）', type: 'number', min: 0.01, step: 'any', value: draft.proactiveMinSilenceMinutes,
-            hint: '最近这段时间有好友或自己收发时，到点的主动机会会跳过。',
-            onChange: next => set('proactiveMinSilenceMinutes', next)
-          }),
-          h(InputField, {
-            label: '主动计划最小间隔（分钟）', type: 'number', min: 0.01, step: 'any', value: draft.proactiveMinGapMinutes,
-            hint: '相邻主动时段之间至少间隔这么久。', onChange: next => set('proactiveMinGapMinutes', next)
-          })
-        ),
-        h(InputField, {
-          label: '常规主动时段', value: draft.proactiveHighWindows,
-          placeholder: '10:00-11:45, 14:45-22:45',
-          hint: '用逗号分隔多个 HH:MM-HH:MM 时段。深夜低概率时段仍固定为 22:45–次日 05:00。',
-          onChange: next => set('proactiveHighWindows', next)
-        }),
-        h('p', { style: styles.hint },
-          '开关、安静时间和延迟容忍会立即影响当前计划；每天次数、时段、深夜概率和最小间隔用于新生成的每日计划，当天已有计划保留，避免重复或超发。'),
-
         h('h3', { style: styles.heading }, '回复等待'),
         h('div', { style: styles.grid },
           h(InputField, {
@@ -474,6 +435,49 @@ window.__ModuleLoader__.load({
             hint: '从第一条新消息起最多等这么久；必须不小于左侧等待。',
             onChange: next => set('maxBatchWaitSeconds', next)
           })
+        ),
+
+        h('details', { style: styles.details },
+          h('summary', { style: styles.summary }, '主动聊天'),
+          h('div', { style: { display: 'grid', gap: '14px', marginTop: '12px' } },
+            h(CheckField, {
+              label: '启用每日主动聊天机会', checked: draft.proactiveEnabled === true,
+              hint: '关闭后仍会处理好友来信；只是不再按随机时段主动唤醒 B。',
+              onChange: next => set('proactiveEnabled', next)
+            }),
+            h('div', { style: styles.grid },
+              h(InputField, {
+                label: '每天最少次数', type: 'number', min: 1, max: 100, step: 'any', value: draft.proactiveMinPerDay,
+                hint: '每天随机计划的最少主动次数。', onChange: next => set('proactiveMinPerDay', next)
+              }),
+              h(InputField, {
+                label: '每天最多次数', type: 'number', min: 1, max: 100, step: 'any', value: draft.proactiveMaxPerDay,
+                hint: '每天随机计划的最多主动次数。', onChange: next => set('proactiveMaxPerDay', next)
+              }),
+              h(InputField, {
+                label: '深夜主动概率（%）', type: 'number', min: 0, max: 100, step: 'any', value: draft.proactiveLateNightChancePct,
+                hint: '0–100；5 表示每天 5% 概率把最多一个时段放在 22:45–次日 05:00。',
+                onChange: next => set('proactiveLateNightChancePct', next)
+              }),
+              h(InputField, {
+                label: '主动前安静时间（分钟）', type: 'number', min: 0.01, step: 'any', value: draft.proactiveMinSilenceMinutes,
+                hint: '最近这段时间有好友或自己收发时，到点的主动机会会跳过。',
+                onChange: next => set('proactiveMinSilenceMinutes', next)
+              }),
+              h(InputField, {
+                label: '主动计划最小间隔（分钟）', type: 'number', min: 0.01, step: 'any', value: draft.proactiveMinGapMinutes,
+                hint: '相邻主动时段之间至少间隔这么久。', onChange: next => set('proactiveMinGapMinutes', next)
+              })
+            ),
+            h(InputField, {
+              label: '常规主动时段', value: draft.proactiveHighWindows,
+              placeholder: '10:00-11:45, 14:45-22:45',
+              hint: '用逗号分隔多个 HH:MM-HH:MM 时段。深夜低概率时段仍固定为 22:45–次日 05:00。',
+              onChange: next => set('proactiveHighWindows', next)
+            }),
+            h('p', { style: styles.hint },
+              '开关、安静时间和延迟容忍会立即影响当前计划；每天次数、时段、深夜概率和最小间隔用于新生成的每日计划，当天已有计划保留，避免重复或超发。')
+          )
         ),
 
         h('details', { style: styles.details },
