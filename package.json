@@ -1,6 +1,6 @@
 {
   "name": "dsh-qq-private-chat-bridge",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "A Windows DSH plugin that watches a configured QQ private chat, wakes one chosen DSH session to reply, and can start optional proactive chat chances.",
   "type": "module",
   "license": "MIT",
@@ -30,10 +30,11 @@
     "config.example.json",
     "cordis.patch.yml",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.4"
+    "dsh": "^0.3.0-rc.4 || ^0.4.0-rc.1"
   },
   "os": [
     "win32"

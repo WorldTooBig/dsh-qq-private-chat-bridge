@@ -2,7 +2,7 @@
 
 GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 
-一个面向 **DeepSeek Harness 0.3.0-rc.4+（Windows Desktop）** 的本地插件：用 DSH 自带的 Windows Computer Use native helper 只读观察 QQ 桌面窗口，按配置的好友名匹配私聊标题，把新消息合并成批次，只唤醒一个指定的**标准模式（`standard`）** DSH 会话，由它使用电脑操作工具实际回复。也可以按每日随机计划提供“主动聊天机会”。
+一个面向 **DeepSeek Harness 0.3.0-rc.4+（0.3.x）与 0.4.0-rc.1+（0.4.x）（Windows Desktop）** 的本地插件：用 DSH 自带的 Windows Computer Use native helper 只读观察 QQ 桌面窗口，按配置的好友名匹配私聊标题，把新消息合并成批次，只唤醒一个指定的**标准模式（`standard`）** DSH 会话，由它使用电脑操作工具实际回复。也可以按每日随机计划提供“主动聊天机会”。
 
 插件不会发送 QQ 消息；QQ 回复始终由被唤醒的目标会话按自身授权、使用电脑操作工具完成。
 
@@ -21,7 +21,7 @@ GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 
 ## 环境要求
 
-- Windows 桌面，DSH Desktop 0.3.0-rc.4 或兼容版本
+- Windows 桌面，DSH Desktop 0.3.0-rc.4+（0.3.x）或 0.4.0-rc.1+（0.4.x）
 - DSH 安装中包含 `@deepseek-ai/dsh-cua-windows` native helper
 - QQNT 已登录，桌面未锁屏，QQ 进程仍在运行；**请让指定好友的聊天窗口保持打开，不要关闭到托盘**（关闭后仍可能检测到未读并唤醒 B，但 B 恢复窗口后的交互可能不可用；纯文字聊天不受影响）
 - 目标 DSH 会话是**标准模式（`standard`）**并处于 live 状态，且已设置好你的人设/提示词。**不能用聊天模式：聊天模式没有电脑操作工具，无法查看或发送 QQ 消息。**
@@ -101,7 +101,7 @@ GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 - Windows 锁屏、QQ 登录页或树不完整时不会读取/更新基线。
 - 消息时间线依赖 QQ 可见消息列表和当前 UI 树的几何位置；滚动/虚拟列表导致重叠丢失时会安全重建基线，但可能漏掉那一次消息，不会误唤醒旧历史。
 - 只处理当前可见的消息。非文本消息在内部用占位符参与去重，但唤醒通知不附正文或占位符；内容由目标会话自己查看 QQ 窗口。不支持群聊、多人路由或自动添加好友。
-- 只支持 DSH 0.3.0-rc.4 起已安装的 native helper 协议与所记录的 QQNT UI 树结构；DSH/QQ 更新可能改变结构而需要适配。
+- 只支持 DSH 0.3.0-rc.4+（0.3.x）与 0.4.0-rc.1+（0.4.x）已安装的 native helper 协议与所记录的 QQNT UI 树结构；DSH/QQ 更新可能改变结构而需要适配。
 - 如果目标会话不在线，Host 会保留批次并重试；QQ 不可读时不会产生批次。
 
 ## 日志与排错
@@ -137,6 +137,10 @@ $env:ELECTRON_RUN_AS_NODE = '1'
 ```
 
 发布版共 23 项测试通过，覆盖空配置启动、volatile 配置更新、目标切换归档、去抖状态机、未读巡检、主动聊天调度和持久化。
+
+## 更新日志
+
+完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## License
 
