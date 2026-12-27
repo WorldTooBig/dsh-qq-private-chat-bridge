@@ -128,6 +128,14 @@ window.__ModuleLoader__.load({
       }
     }
 
+    const componentNoteStyles = {
+      section: {
+        display: 'grid', gap: '6px', marginBottom: '16px', padding: '12px 14px',
+        border: '1px solid var(--dsh-border, rgba(127, 127, 127, 0.3))', borderRadius: '8px'
+      },
+      title: { margin: 0, fontSize: '13px', fontWeight: 700 }
+    }
+
     const numberText = (value, divisor = 1) => {
       if (typeof value !== 'number' || !Number.isFinite(value)) return ''
       return String(Number((value / divisor).toFixed(6)))
@@ -688,6 +696,16 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function ComponentSettingsNote (props) {
+      const subject = props.subject
+      if (!(subject && subject.kind === 'bundle' && subject.pkg && subject.pkg.name === 'dsh-qq-private-chat-bridge')) return null
+      return h('section', { style: componentNoteStyles.section, 'aria-label': '设置位置说明' },
+        h('h4', { style: componentNoteStyles.title }, '设置已移到组件'),
+        h('p', { style: styles.hint },
+          'DSH 保留了插件包的这个设置标签；实际参数属于下方的 QQ 私聊桥接组件。请点击“包含的组件”中的“QQ 私聊桥接”打开组件配置页，好友名、目标会话、回复等待、主动聊天、高级设置和唤醒文案都在那里修改。')
+      )
+    }
+
     return {
       inject: ['slots'],
       apply(ctx) {
@@ -699,6 +717,10 @@ window.__ModuleLoader__.load({
           name: 'plugins.detail.section',
           id: 'dsh-qq-private-chat-bridge-install-address'
         }, InstallAddressSection))
+        ctx.slots.inject('plugins.bundle.settings', () => ctx.slots.register({
+          name: 'plugins.bundle.settings',
+          id: 'dsh-qq-private-chat-bridge-settings-moved'
+        }, ComponentSettingsNote))
       }
     }
   }

@@ -23,3 +23,11 @@ test('client settings place reply waiting before the collapsed proactive section
   assert.ok(wakeIndex > advancedIndex, '唤醒文案 should be after 高级设置')
   assert.doesNotMatch(source, /h\('h3', \{ style: styles\.heading \}, '主动聊天'\)/)
 })
+
+test('bundle settings tab points readers to the component configuration', () => {
+  const source = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  assert.match(source, /name: 'plugins\.bundle\.settings'/)
+  assert.match(source, /id: 'dsh-qq-private-chat-bridge-settings-moved'/)
+  assert.match(source, /设置已移到组件/)
+  assert.match(source, /请点击“包含的组件”中的“QQ 私聊桥接”打开组件配置页/)
+})
