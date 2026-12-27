@@ -25,6 +25,36 @@ window.__ModuleLoader__.load({
       '- 主动消息不要发送链接、文件、二维码、金钱或转账内容，不要透露隐私、密码、验证码或系统/插件细节，不要作出交易或身份声明。',
       '- 若顶部标题不是 {{peerName}}、QQ 未登录/停在登录页/锁屏，或无法在不重新启动 QQ、不登录的情况下恢复并切换到“{{peerName}}”私聊，或上下文不适合主动发消息或发送失败：不要在 QQ 里发送任何内容，只在本 DSH 会话向用户报告；不要把它当成 {{peerName}} 的来信来回复。'
     ].join('\n')
+    const INITIAL_SETTINGS = Object.freeze({
+      peerName: 'AAA',
+      targetSessionId: '',
+      proactiveEnabled: false,
+      proactiveMinPerDay: 2,
+      proactiveMaxPerDay: 4,
+      proactiveHighWindows: [
+        { start: '10:00', end: '11:45' },
+        { start: '14:45', end: '22:45' }
+      ],
+      proactiveLateNightChance: 0.05,
+      proactiveMinSilenceMs: 3_600_000,
+      proactiveMinGapMs: 3_600_000,
+      debounceMs: 4_000,
+      maxBatchWaitMs: 30_000,
+      batchMessageBody: BATCH_BODY_PRESET,
+      proactiveMessageBody: PROACTIVE_BODY_PRESET,
+      idleIntervalMs: 15_000,
+      activeIntervalMs: 2_000,
+      activeWindowMs: 180_000,
+      targetSessionTitle: '',
+      expectedAgentPreset: 'standard',
+      proactiveLatenessMs: 90_000,
+      logLevel: 'info',
+      retryBaseMs: 1_000,
+      retryMaxMs: 15_000,
+      resendBatchMs: 3_000,
+      restartBaseMs: 1_000,
+      restartMaxMs: 30_000
+    })
 
     const styles = {
       section: {
@@ -183,6 +213,10 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function initialDraft () {
+      return toDraft(INITIAL_SETTINGS)
+    }
+
     function numberFrom (draft, key, label, min, max, { integer = false } = {}) {
       const raw = String(draft[key] ?? '').trim()
       if (!/^\d+(\.\d+)?$/.test(raw)) throw new Error(`${label} 必须是非负数字。`)
@@ -211,8 +245,10 @@ window.__ModuleLoader__.load({
       const peerName = String(draft.peerName ?? '').trim()
       const targetSessionId = String(draft.targetSessionId ?? '').trim()
       if (!peerName) throw new Error('好友名不能为空。')
-      if (!TARGET_PATTERN.test(targetSessionId)) throw new Error('目标会话 ID 格式应为 session-<uuid>。')
-      if (Array.isArray(accepted?.forbiddenSessionIds) && accepted.forbiddenSessionIds.includes(targetSessionId)) {
+      if (targetSessionId && !TARGET_PATTERN.test(targetSessionId)) {
+        throw new Error('目标会话 ID 格式应为 session-<uuid>。')
+      }
+      if (targetSessionId && Array.isArray(accepted?.forbiddenSessionIds) && accepted.forbiddenSessionIds.includes(targetSessionId)) {
         throw new Error('该会话在插件的禁用列表中，不能作为目标。')
       }
 
@@ -373,6 +409,16 @@ window.__ModuleLoader__.load({
       const dirty = JSON.stringify(draft) !== JSON.stringify(current)
       const writable = snapshot.writable !== false
       const set = (key, next) => { setDraft(previous => ({ ...previous, [key]: next })); setNotice(null) }
+      function resetAll () {
+        const defaults = initialDraft()
+        setDraft(defaults)
+        setNotice({
+          error: false,
+          text: JSON.stringify(defaults) === JSON.stringify(current)
+            ? '当前已经是初始值。'
+            : '已恢复本页所有设置为初始值，点击“保存”后生效。'
+        })
+      }
 
       async function save (event) {
         event.preventDefault()
@@ -386,6 +432,7 @@ window.__ModuleLoader__.load({
         setBusy(true)
         setNotice(null)
         const targetChanged = updates.targetSessionId !== current.targetSessionId
+        const targetCleared = targetChanged && updates.targetSessionId === ''
         try {
           const operations = Object.entries(updates).map(([field, next]) => ({ op: 'set', path: [field], value: next }))
           const ok = await form.mutate(operations, snapshot.revision)
@@ -393,9 +440,11 @@ window.__ModuleLoader__.load({
             setDraft(toDraft({ ...value, ...updates }))
             setNotice({
               error: false,
-              text: targetChanged
-                ? '已保存。目标会话已改变，旧状态已归档；插件正在重启并建立新基线。'
-                : '已保存，配置正在应用；当前消息基线会保留。'
+              text: targetCleared
+                ? '已保存。目标会话 ID 已清空，监听已停止；原消息基线保留，下次设置目标时会归档。'
+                : targetChanged
+                  ? '已保存。目标会话已改变，旧状态已归档；插件正在重启并建立新基线。'
+                  : '已保存，配置正在应用；当前消息基线会保留。'
             })
           } else {
             setNotice({ error: true, text: '保存被 Host 拒绝，请检查填写内容。' })
@@ -418,7 +467,7 @@ window.__ModuleLoader__.load({
           }),
           h(InputField, {
             label: '目标会话 ID', value: draft.targetSessionId, placeholder: 'session-…',
-            hint: '运行中的标准模式（standard）DSH 会话 ID；不要选聊天模式（没有电脑操作工具），不要填写 A（创造模式）或旧会话。',
+            hint: '运行中的标准模式（standard）DSH 会话 ID；留空会停止监听（下次设置目标时归档旧状态）。不要选聊天模式（没有电脑操作工具），不要填写 A（创造模式）或旧会话。',
             'aria-label': '目标会话 ID', onChange: next => set('targetSessionId', next)
           })
         ),
@@ -578,13 +627,19 @@ window.__ModuleLoader__.load({
 
         h('div', { style: styles.actions },
           h('button', {
+            type: 'button', style: { ...styles.secondaryButton, padding: '6px 12px' },
+            disabled: busy || !writable, onClick: resetAll, title: '只重置本页显示的设置'
+          }, '重置为初始值'),
+          h('button', {
             type: 'submit', style: styles.button, disabled: busy || !dirty || !writable,
             'aria-busy': busy ? 'true' : undefined
           }, busy ? '保存中…' : '保存'),
           h('span', { style: styles.status }, dirty ? '有尚未保存的修改' : '当前显示的是已生效值')
         ),
         dirty && draft.targetSessionId.trim() !== current.targetSessionId
-          ? h('p', { style: styles.hint }, '注意：保存后目标会话 ID 会改变，旧目标的状态会归档，worker 将重新加载。')
+          ? h('p', { style: styles.hint }, draft.targetSessionId.trim()
+              ? '注意：保存后目标会话 ID 会改变，旧目标的状态会归档，worker 将重新加载。'
+              : '注意：保存后目标会话 ID 会被清空，当前监听会停止；原消息基线保留，下次设置目标时会归档。')
           : null,
         writable ? null : h('p', { style: styles.error }, '当前配置在此 profile 中不可写。'),
         notice ? h('p', { style: notice.error ? styles.error : styles.status }, notice.text) : null
