@@ -109,8 +109,9 @@ export class ConversationMonitor {
   /**
    * Compare one freshly parsed, already peer-validated snapshot against the
    * previous snapshot. Only the appended tail can be new. If the overlap is
-   * lost (for example a large scroll jump), the snapshot is rebaselined and no
-   * wake is emitted; guessing here would risk waking on old history.
+   * lost (for example a large scroll jump), the snapshot is rebaselined and a
+   * generic wake is still queued: the target session checks QQ itself, so
+   * waking on old messages is preferable to missing a real one.
    */
   observe (messages, now) {
     const current = sequenceOf(messages)
@@ -127,8 +128,24 @@ export class ConversationMonitor {
     const overlap = largestTailPrefixOverlap(previous, current)
     if (overlap === 0 && previous.length > 0 && current.length > 0) {
       this.state.baseline = current
+      this.touchActive(now)
+      let wakeQueued = false
+      if (this.state.building === null) {
+        this.state.building = {
+          batchId: `qqpb-${this.newId()}`,
+          firstSeenAt: now,
+          lastIncomingAt: now,
+          maxWaitAt: now + this.config.maxBatchWaitMs,
+          dueAt: now + Math.min(this.config.debounceMs, this.config.maxBatchWaitMs),
+          messages: [{ text: '[列表变化提醒]', hash: '0'.repeat(32) }]
+        }
+        wakeQueued = true
+      }
       this.save()
-      return { baselined: false, resynced: true, newIncoming: 0, newOutgoing: 0, phase: this.phase(now) }
+      return {
+        baselined: false, resynced: true, newIncoming: 0, newOutgoing: 0,
+        wakeQueued, phase: this.phase(now)
+      }
     }
 
     const newMessages = messages.slice(overlap)

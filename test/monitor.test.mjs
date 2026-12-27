@@ -167,15 +167,33 @@ test('lost ack resends the same batch id; nack retains it; a newer building batc
   assert.equal(batches.filter(batch => batch.batchId !== firstId).length, 1)
 })
 
-test('snapshot overlap loss rebaselines without waking, protecting against scroll/layout false positives', () => {
+test('snapshot overlap loss rebaselines but still wakes the target; an existing pending batch avoids duplicate notices', () => {
   const { monitor, batches } = newMonitor()
   monitor.observe([incoming('甲'), incoming('乙')], 0)
   const result = monitor.observe([incoming('丙'), incoming('丁')], 1_000)
   assert.equal(result.resynced, true)
   assert.equal(result.newIncoming, 0)
-  assert.equal(monitor.advance(30_000).emitted, false)
-  assert.equal(batches.length, 0)
-  assert.equal(monitor.observe([incoming('丙'), incoming('丁'), incoming('戊')], 31_000).newIncoming, 1)
+  assert.equal(result.wakeQueued, true)
+  assert.equal(monitor.state.building !== null, true)
+  assert.equal(monitor.advance(30_000).emitted, true)
+  assert.equal(batches.length, 1)
+  assert.deepEqual(batches[0].messages, ['[列表变化提醒]'])
+  assert.equal(monitor.ack(batches[0].batchId, 30_001), true)
+
+  const appended = monitor.observe([incoming('丙'), incoming('丁'), incoming('戊')], 31_000)
+  assert.equal(appended.newIncoming, 1)
+  assert.equal(appended.resynced, false)
+  assert.equal(monitor.state.building !== null, true)
+
+  // A batch is already going to wake the target; don't queue a second notice for
+  // another overlap loss before that batch leaves.
+  const overlapWhilePending = monitor.observe([incoming('完全不同的消息')], 32_000)
+  assert.equal(overlapWhilePending.resynced, true)
+  assert.equal(overlapWhilePending.wakeQueued, false)
+  assert.deepEqual(monitor.state.building.messages.map(item => item.text), ['戊'])
+  assert.equal(monitor.advance(35_000).emitted, true)
+  assert.equal(batches.length, 2)
+  assert.deepEqual(batches[1].messages, ['戊'])
 })
 
 test('pending building/outbox survives state reload with the same batch id; ack clears plaintext from durable state', () => {

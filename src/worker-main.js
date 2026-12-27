@@ -390,6 +390,7 @@ export async function runWorker (argv, options = {}) {
             newOutgoing: result.newOutgoing,
             baselined: result.baselined,
             resynced: result.resynced,
+            wakeQueued: result.wakeQueued === true,
             building: state.building !== null,
             outbox: state.outbox !== null,
             emitted: advanced.emitted,
@@ -397,7 +398,9 @@ export async function runWorker (argv, options = {}) {
           })
           if (result.unreadRebaselined) status('watching', 'unread reminder already sent; conversation snapshot absorbed without a second wake')
           else if (result.baselined) status('watching', `initial ${peerLabel} conversation baseline captured; old history ignored`)
-          else if (result.resynced) status('watching', 'message-list overlap lost; rebaselined without wake')
+          else if (result.resynced) status('active', result.wakeQueued
+            ? 'message-list overlap lost; wake queued for target to verify QQ'
+            : 'message-list overlap lost; rebaselined while a wake was already pending')
           else if (result.newIncoming > 0) status('active', `observed ${result.newIncoming} new incoming message(s)`)
           else if (result.newOutgoing > 0) status('active', `observed ${result.newOutgoing} new outgoing message(s)`)
           else if (phase === 'active') status('active', 'within active window')
