@@ -7,6 +7,7 @@ window.__ModuleLoader__.load({
     const TARGET_PATTERN = /^session-[0-9a-f-]+$/i
     const LOG_LEVELS = ['debug', 'info', 'warn', 'error']
     const MAX_CUSTOM_MESSAGE_CHARS = 12_000
+    const INSTALL_ADDRESS = 'https://github.com/WorldTooBig/dsh-qq-private-chat-bridge'
     const MESSAGE_MODE_OPTIONS = [
       { value: 'preset', label: '预设（当前文案）' },
       { value: 'custom', label: '自定义' }
@@ -50,6 +51,22 @@ window.__ModuleLoader__.load({
       },
       status: { fontSize: '12px', lineHeight: 1.45 },
       error: { fontSize: '12px', lineHeight: 1.45, color: 'var(--dsh-danger, #c43b3b)' }
+    }
+
+    const installStyles = {
+      section: {
+        display: 'grid', gap: '8px', marginTop: '24px', padding: '14px 16px',
+        border: '1px solid var(--dsh-border, rgba(127, 127, 127, 0.3))', borderRadius: '8px'
+      },
+      title: { margin: 0, fontSize: '14px', fontWeight: 700 },
+      row: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' },
+      address: {
+        flex: '1 1 320px', minWidth: 0, padding: '8px 10px', borderRadius: '6px',
+        border: '1px solid var(--dsh-border, rgba(127, 127, 127, 0.4))',
+        background: 'var(--dsh-surface, transparent)', color: 'inherit',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: '12px',
+        overflowWrap: 'anywhere', userSelect: 'all'
+      }
     }
 
     const numberText = (value, divisor = 1) => {
@@ -483,6 +500,48 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function InstallAddressSection (props) {
+      const [copyState, setCopyState] = useState('idle')
+      const subject = props.subject
+      if (!(subject && subject.kind === 'bundle' && subject.pkg && subject.pkg.name === 'dsh-qq-private-chat-bridge')) return null
+
+      async function copy () {
+        try {
+          if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') throw new Error('clipboard unavailable')
+          await navigator.clipboard.writeText(INSTALL_ADDRESS)
+          setCopyState('copied')
+          return
+        } catch {}
+        try {
+          const area = document.createElement('textarea')
+          area.value = INSTALL_ADDRESS
+          area.setAttribute('readonly', '')
+          area.style.position = 'fixed'
+          area.style.opacity = '0'
+          document.body.appendChild(area)
+          area.select()
+          const ok = document.execCommand('copy')
+          area.remove()
+          setCopyState(ok ? 'copied' : 'error')
+        } catch {
+          setCopyState('error')
+        }
+      }
+
+      return h('section', { style: installStyles.section, 'aria-label': '安装地址' },
+        h('h3', { style: installStyles.title }, '安装地址'),
+        h('p', { style: styles.hint }, '复制此地址到 DSH 的“插件 → 添加插件”，可直接安装或重装本插件。'),
+        h('div', { style: installStyles.row },
+          h('code', { style: installStyles.address }, INSTALL_ADDRESS),
+          h('button', {
+            type: 'button', style: { ...styles.button, padding: '6px 12px', fontSize: '12px', flexShrink: 0 },
+            onClick: copy, title: '复制安装地址'
+          }, copyState === 'copied' ? '已复制' : '复制地址')
+        ),
+        copyState === 'error' ? h('p', { style: styles.error }, '复制失败，请手动选中地址复制。') : null
+      )
+    }
+
     return {
       inject: ['slots', 'configForms'],
       apply(ctx) {
@@ -506,6 +565,10 @@ window.__ModuleLoader__.load({
           name: 'plugins.bundle.config',
           key: 'dsh-qq-private-chat-bridge'
         }, BundleConfigPage))
+        ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({
+          name: 'plugins.detail.section',
+          id: 'dsh-qq-private-chat-bridge-install-address'
+        }, InstallAddressSection))
       }
     }
   }
