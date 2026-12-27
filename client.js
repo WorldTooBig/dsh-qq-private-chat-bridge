@@ -476,39 +476,6 @@ window.__ModuleLoader__.load({
           })
         ),
 
-        h('h3', { style: styles.heading }, '唤醒文案'),
-        h('p', { style: styles.hint },
-          '两套唤醒消息的头尾（标记、标题、ID/计划和结束标记）由插件自动生成，不可编辑；只需修改中间正文。“恢复预设”只会还原编辑框，仍需点“保存”才会生效。'),
-        h(MessageBodyField, {
-          label: 'QQ 消息唤醒正文', value: draft.batchMessageBody,
-          fixedHead: [
-            '[dsh-qq-private-batch:{{batchId}}]',
-            '【QQ 新消息提醒】'
-          ].join('\n'),
-          fixedTail: [
-            '批次 ID：{{batchId}}',
-            '[批次结束 dsh-qq-private-batch:{{batchId}}]'
-          ].join('\n'),
-          hint: '用于 QQ 新消息、未读巡检提醒和消息列表变化检查。可用变量：{{peerName}}（好友名）、{{batchId}}（批次 ID）。最多 12000 个字符。',
-          onChange: next => set('batchMessageBody', next),
-          onReset: () => set('batchMessageBody', BATCH_BODY_PRESET)
-        }),
-        h(MessageBodyField, {
-          label: '主动聊天机会正文', value: draft.proactiveMessageBody,
-          fixedHead: [
-            '[dsh-qq-proactive:{{proactiveId}}]',
-            '【QQ 主动聊天机会（不是 {{peerName}} 的新消息）】'
-          ].join('\n'),
-          fixedTail: [
-            '主动机会 ID：{{proactiveId}}',
-            '计划时间：{{scheduledTime}}（Asia/Shanghai）',
-            '[主动机会结束 dsh-qq-proactive:{{proactiveId}}]'
-          ].join('\n'),
-          hint: '用于每日主动聊天机会。可用变量：{{peerName}}（好友名）、{{proactiveId}}（主动机会 ID）、{{scheduledTime}}（计划时间，Asia/Shanghai，格式 YYYY-MM-DD HH:MM）。最多 12000 个字符。',
-          onChange: next => set('proactiveMessageBody', next),
-          onReset: () => set('proactiveMessageBody', PROACTIVE_BODY_PRESET)
-        }),
-
         h('details', { style: styles.details },
           h('summary', { style: styles.summary }, '高级设置（轮询、超时、重试与标题检查）'),
           h('p', { style: styles.hint },
@@ -564,6 +531,43 @@ window.__ModuleLoader__.load({
             h(InputField, {
               label: 'worker 重启最大退避（毫秒）', type: 'number', min: 1, step: 'any', value: draft.restartMaxMs,
               onChange: next => set('restartMaxMs', next)
+            })
+          )
+        ),
+
+        h('details', { style: styles.details },
+          h('summary', { style: styles.summary }, '唤醒文案（头尾固定，仅正文可编辑）'),
+          h('p', { style: styles.hint },
+            '两套唤醒消息的头尾（标记、标题、ID/计划和结束标记）由插件自动生成，不可编辑；只需修改中间正文。“恢复预设”只会还原编辑框，仍需点“保存”才会生效。'),
+          h('div', { style: { display: 'grid', gap: '14px', marginTop: '12px' } },
+            h(MessageBodyField, {
+              label: 'QQ 消息唤醒正文', value: draft.batchMessageBody,
+              fixedHead: [
+                '[dsh-qq-private-batch:{{batchId}}]',
+                '【QQ 新消息提醒】'
+              ].join('\n'),
+              fixedTail: [
+                '批次 ID：{{batchId}}',
+                '[批次结束 dsh-qq-private-batch:{{batchId}}]'
+              ].join('\n'),
+              hint: '用于 QQ 新消息、未读巡检提醒和消息列表变化检查。可用变量：{{peerName}}（好友名）、{{batchId}}（批次 ID）。最多 12000 个字符。',
+              onChange: next => set('batchMessageBody', next),
+              onReset: () => set('batchMessageBody', BATCH_BODY_PRESET)
+            }),
+            h(MessageBodyField, {
+              label: '主动聊天机会正文', value: draft.proactiveMessageBody,
+              fixedHead: [
+                '[dsh-qq-proactive:{{proactiveId}}]',
+                '【QQ 主动聊天机会（不是 {{peerName}} 的新消息）】'
+              ].join('\n'),
+              fixedTail: [
+                '主动机会 ID：{{proactiveId}}',
+                '计划时间：{{scheduledTime}}（Asia/Shanghai）',
+                '[主动机会结束 dsh-qq-proactive:{{proactiveId}}]'
+              ].join('\n'),
+              hint: '用于每日主动聊天机会。可用变量：{{peerName}}（好友名）、{{proactiveId}}（主动机会 ID）、{{scheduledTime}}（计划时间，Asia/Shanghai，格式 YYYY-MM-DD HH:MM）。最多 12000 个字符。',
+              onChange: next => set('proactiveMessageBody', next),
+              onReset: () => set('proactiveMessageBody', PROACTIVE_BODY_PRESET)
             })
           )
         ),
