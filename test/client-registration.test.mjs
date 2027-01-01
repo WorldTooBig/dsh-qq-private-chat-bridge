@@ -16,12 +16,17 @@ test('client settings place reply waiting before the collapsed proactive section
   const replyIndex = source.indexOf("h('h3', { style: styles.heading }, '回复等待')")
   const proactiveIndex = source.indexOf("h('details', { style: styles.details },\n          h('summary', { style: styles.summary }, '主动聊天')")
   const advancedIndex = source.indexOf('高级设置（轮询、超时、重试与标题检查）')
-  const wakeIndex = source.indexOf('唤醒文案（头尾固定，仅正文可编辑）')
+  const wakeIndex = source.indexOf('唤醒文案（头尾可选，仅正文可编辑）')
   assert.ok(replyIndex >= 0, '回复等待 section not found')
   assert.ok(proactiveIndex > replyIndex, '主动聊天 should be after 回复等待')
   assert.ok(advancedIndex > proactiveIndex, '高级设置 should be after 主动聊天')
   assert.ok(wakeIndex > advancedIndex, '唤醒文案 should be after 高级设置')
   assert.doesNotMatch(source, /h\('h3', \{ style: styles\.heading \}, '主动聊天'\)/)
+  for (const key of ['batchMessageHeaderEnabled', 'batchMessageFooterEnabled',
+    'proactiveMessageHeaderEnabled', 'proactiveMessageFooterEnabled']) {
+    assert.ok(source.includes(key), `${key} toggle not found in client.js`)
+  }
+  assert.equal((source.match(/label: '发送时包含固定[头尾]'/g) ?? []).length, 2)
 })
 
 test('bundle settings tab points readers to the component configuration', () => {

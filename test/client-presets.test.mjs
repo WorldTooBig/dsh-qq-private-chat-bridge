@@ -64,6 +64,8 @@ test('client reset defaults mirror the Host form defaults', () => {
     'peerName', 'targetSessionId', 'proactiveEnabled', 'proactiveMinPerDay', 'proactiveMaxPerDay',
     'proactiveHighWindows', 'proactiveLateNightChance', 'proactiveMinSilenceMs', 'proactiveMinGapMs',
     'debounceMs', 'maxBatchWaitMs', 'batchMessageBody', 'proactiveMessageBody', 'idleIntervalMs',
+    'batchMessageHeaderEnabled', 'batchMessageFooterEnabled',
+    'proactiveMessageHeaderEnabled', 'proactiveMessageFooterEnabled',
     'activeIntervalMs', 'activeWindowMs', 'targetSessionTitle', 'expectedAgentPreset',
     'proactiveLatenessMs', 'logLevel', 'retryBaseMs', 'retryMaxMs', 'resendBatchMs',
     'restartBaseMs', 'restartMaxMs'

@@ -63,9 +63,17 @@ const editableConfigSchema = {
   maxBatchWaitMs: Schema.number().default(DEFAULT_CONFIG.maxBatchWaitMs)
     .description('一个批次从首条来信起的最长等待（毫秒）').volatile(),
   batchMessageBody: Schema.string()
-    .description('QQ 唤醒正文；头尾固定，可用 {{peerName}}、{{batchId}}').volatile(),
+    .description('QQ 唤醒正文；固定头尾可分别开关，可用 {{peerName}}、{{batchId}}').volatile(),
+  batchMessageHeaderEnabled: Schema.boolean().default(DEFAULT_CONFIG.batchMessageHeaderEnabled)
+    .description('QQ 消息唤醒是否包含固定头（批次标记与【QQ 新消息提醒】）').volatile(),
+  batchMessageFooterEnabled: Schema.boolean().default(DEFAULT_CONFIG.batchMessageFooterEnabled)
+    .description('QQ 消息唤醒是否包含固定尾（批次 ID 与结束标记）').volatile(),
   proactiveMessageBody: Schema.string()
-    .description('主动聊天机会正文；头尾固定，可用 {{peerName}}、{{proactiveId}}、{{scheduledTime}}').volatile(),
+    .description('主动聊天机会正文；固定头尾可分别开关，可用 {{peerName}}、{{proactiveId}}、{{scheduledTime}}').volatile(),
+  proactiveMessageHeaderEnabled: Schema.boolean().default(DEFAULT_CONFIG.proactiveMessageHeaderEnabled)
+    .description('主动聊天机会唤醒是否包含固定头（机会标记与标题）').volatile(),
+  proactiveMessageFooterEnabled: Schema.boolean().default(DEFAULT_CONFIG.proactiveMessageFooterEnabled)
+    .description('主动聊天机会唤醒是否包含固定尾（机会 ID、计划时间与结束标记）').volatile(),
   idleIntervalMs: Schema.number().default(DEFAULT_CONFIG.idleIntervalMs)
     .description('空闲时轮询间隔（毫秒）').volatile(),
   activeIntervalMs: Schema.number().default(DEFAULT_CONFIG.activeIntervalMs)

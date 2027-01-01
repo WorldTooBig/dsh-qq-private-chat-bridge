@@ -41,7 +41,11 @@ window.__ModuleLoader__.load({
       debounceMs: 4_000,
       maxBatchWaitMs: 30_000,
       batchMessageBody: BATCH_BODY_PRESET,
+      batchMessageHeaderEnabled: true,
+      batchMessageFooterEnabled: true,
       proactiveMessageBody: PROACTIVE_BODY_PRESET,
+      proactiveMessageHeaderEnabled: true,
+      proactiveMessageFooterEnabled: true,
       idleIntervalMs: 15_000,
       activeIntervalMs: 2_000,
       activeWindowMs: 180_000,
@@ -202,10 +206,14 @@ window.__ModuleLoader__.load({
           current.batchMessageBody, current.batchMessageMode, current.batchMessageCustom,
           stripLegacyBatchEnvelope, BATCH_BODY_PRESET
         ),
+        batchMessageHeaderEnabled: current.batchMessageHeaderEnabled !== false,
+        batchMessageFooterEnabled: current.batchMessageFooterEnabled !== false,
         proactiveMessageBody: migratedBody(
           current.proactiveMessageBody, current.proactiveMessageMode, current.proactiveMessageCustom,
           stripLegacyProactiveEnvelope, PROACTIVE_BODY_PRESET
         ),
+        proactiveMessageHeaderEnabled: current.proactiveMessageHeaderEnabled !== false,
+        proactiveMessageFooterEnabled: current.proactiveMessageFooterEnabled !== false,
         idleSeconds: numberText(current.idleIntervalMs, 1_000),
         activeSeconds: numberText(current.activeIntervalMs, 1_000),
         activeWindowSeconds: numberText(current.activeWindowMs, 1_000),
@@ -314,7 +322,11 @@ window.__ModuleLoader__.load({
         debounceMs,
         maxBatchWaitMs,
         batchMessageBody,
+        batchMessageHeaderEnabled: draft.batchMessageHeaderEnabled === true,
+        batchMessageFooterEnabled: draft.batchMessageFooterEnabled === true,
         proactiveMessageBody,
+        proactiveMessageHeaderEnabled: draft.proactiveMessageHeaderEnabled === true,
+        proactiveMessageFooterEnabled: draft.proactiveMessageFooterEnabled === true,
         idleIntervalMs,
         activeIntervalMs,
         activeWindowMs,
@@ -372,7 +384,10 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function MessageBodyField ({ label, hint, value, onChange, onReset, fixedHead, fixedTail }) {
+    function MessageBodyField ({
+      label, hint, value, onChange, onReset, fixedHead, fixedTail,
+      includeHead, includeTail, onIncludeHeadChange, onIncludeTailChange
+    }) {
       return h('div', { style: styles.field },
         h('div', { style: styles.labelRow },
           h('span', { style: styles.label }, label),
@@ -381,7 +396,21 @@ window.__ModuleLoader__.load({
             title: '恢复为内置预设正文（点保存后生效）'
           }, '恢复预设')
         ),
-        h(FixedText, { label: '固定头（不可编辑）', text: fixedHead }),
+        h('div', { style: styles.grid },
+          h(CheckField, {
+            label: '发送时包含固定头', checked: includeHead === true,
+            hint: '取消勾选后，发送时不带固定头；正文和其他部分不受影响。',
+            onChange: onIncludeHeadChange
+          }),
+          h(CheckField, {
+            label: '发送时包含固定尾', checked: includeTail === true,
+            hint: '取消勾选后，发送时不带固定尾；正文和其他部分不受影响。',
+            onChange: onIncludeTailChange
+          })
+        ),
+        h(FixedText, {
+          label: `固定头（不可编辑，当前${includeHead === true ? '包含' : '不包含'}）`, text: fixedHead
+        }),
         h('label', { style: styles.field },
           h('span', { style: styles.fixedLabel }, '中间正文（可编辑）'),
           h('textarea', {
@@ -390,7 +419,9 @@ window.__ModuleLoader__.load({
             'aria-label': label, onChange: event => onChange(event.target.value)
           })
         ),
-        h(FixedText, { label: '固定尾（不可编辑）', text: fixedTail }),
+        h(FixedText, {
+          label: `固定尾（不可编辑，当前${includeTail === true ? '包含' : '不包含'}）`, text: fixedTail
+        }),
         hint ? h('p', { style: styles.hint }, hint) : null
       )
     }
@@ -597,12 +628,16 @@ window.__ModuleLoader__.load({
         ),
 
         h('details', { style: styles.details },
-          h('summary', { style: styles.summary }, '唤醒文案（头尾固定，仅正文可编辑）'),
+          h('summary', { style: styles.summary }, '唤醒文案（头尾可选，仅正文可编辑）'),
           h('p', { style: styles.hint },
-            '两套唤醒消息的头尾（标记、标题、ID/计划和结束标记）由插件自动生成，不可编辑；只需修改中间正文。“恢复预设”只会还原编辑框，仍需点“保存”才会生效。'),
+            '两套唤醒消息都有可选的固定头与固定尾，四个开关各自独立、默认开启；取消哪一项，发送时就不带对应部分。固定头尾的内容本身不可编辑，只需修改中间正文。“恢复预设”只会还原编辑框，仍需点“保存”才会生效。'),
           h('div', { style: { display: 'grid', gap: '14px', marginTop: '12px' } },
             h(MessageBodyField, {
               label: 'QQ 消息唤醒正文', value: draft.batchMessageBody,
+              includeHead: draft.batchMessageHeaderEnabled,
+              includeTail: draft.batchMessageFooterEnabled,
+              onIncludeHeadChange: next => set('batchMessageHeaderEnabled', next),
+              onIncludeTailChange: next => set('batchMessageFooterEnabled', next),
               fixedHead: [
                 '[dsh-qq-private-batch:{{batchId}}]',
                 '【QQ 新消息提醒】'
@@ -617,6 +652,10 @@ window.__ModuleLoader__.load({
             }),
             h(MessageBodyField, {
               label: '主动聊天机会正文', value: draft.proactiveMessageBody,
+              includeHead: draft.proactiveMessageHeaderEnabled,
+              includeTail: draft.proactiveMessageFooterEnabled,
+              onIncludeHeadChange: next => set('proactiveMessageHeaderEnabled', next),
+              onIncludeTailChange: next => set('proactiveMessageFooterEnabled', next),
               fixedHead: [
                 '[dsh-qq-proactive:{{proactiveId}}]',
                 '【QQ 主动聊天机会（不是 {{peerName}} 的新消息）】'

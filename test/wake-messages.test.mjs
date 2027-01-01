@@ -73,3 +73,61 @@ test('proactive wake body defaults to the preset and custom bodies keep the fixe
     `[主动机会结束 dsh-qq-proactive:${proactiveEvent.id}]`
   ].join('\n'))
 })
+
+test('each fixed batch and proactive header/footer can be omitted independently', () => {
+  const peerName = '示例好友'
+  const batchBody = renderMessageTemplate(BATCH_MESSAGE_BODY_PRESET, {
+    peerName, batchId: batch.batchId
+  })
+  const batchHeader = [
+    `[dsh-qq-private-batch:${batch.batchId}]`,
+    '【QQ 新消息提醒】'
+  ]
+  const batchFooter = [
+    `批次 ID：${batch.batchId}`,
+    `[批次结束 dsh-qq-private-batch:${batch.batchId}]`
+  ]
+
+  const batchNoHeader = messageText(makeHostMessage(batch, makeConfig({
+    peerName, batchMessageHeaderEnabled: false
+  })))
+  assert.equal(batchNoHeader, [...batchBody.split('\n'), '', ...batchFooter].join('\n'))
+
+  const batchNoFooter = messageText(makeHostMessage(batch, makeConfig({
+    peerName, batchMessageFooterEnabled: false
+  })))
+  assert.equal(batchNoFooter, [...batchHeader, batchBody].join('\n'))
+
+  const batchBodyOnly = messageText(makeHostMessage(batch, makeConfig({
+    peerName, batchMessageHeaderEnabled: false, batchMessageFooterEnabled: false
+  })))
+  assert.equal(batchBodyOnly, batchBody)
+
+  const proactiveBody = renderMessageTemplate(PROACTIVE_MESSAGE_BODY_PRESET, {
+    peerName, proactiveId: proactiveEvent.id, scheduledTime: '2026-12-28 10:15'
+  })
+  const proactiveHeader = [
+    `[dsh-qq-proactive:${proactiveEvent.id}]`,
+    `【QQ 主动聊天机会（不是 ${peerName} 的新消息）】`
+  ]
+  const proactiveFooter = [
+    `主动机会 ID：${proactiveEvent.id}`,
+    '计划时间：2026-12-28 10:15（Asia/Shanghai）',
+    `[主动机会结束 dsh-qq-proactive:${proactiveEvent.id}]`
+  ]
+
+  const proactiveNoHeader = messageText(makeProactiveMessage(proactiveEvent, makeConfig({
+    peerName, proactiveMessageHeaderEnabled: false
+  })))
+  assert.equal(proactiveNoHeader, [...proactiveBody.split('\n'), '', ...proactiveFooter].join('\n'))
+
+  const proactiveNoFooter = messageText(makeProactiveMessage(proactiveEvent, makeConfig({
+    peerName, proactiveMessageFooterEnabled: false
+  })))
+  assert.equal(proactiveNoFooter, [...proactiveHeader, proactiveBody].join('\n'))
+
+  const proactiveBodyOnly = messageText(makeProactiveMessage(proactiveEvent, makeConfig({
+    peerName, proactiveMessageHeaderEnabled: false, proactiveMessageFooterEnabled: false
+  })))
+  assert.equal(proactiveBodyOnly, proactiveBody)
+})

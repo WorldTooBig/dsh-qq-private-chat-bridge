@@ -59,14 +59,15 @@ export function makeHostMessage (batch, config = {}) {
     batchId: batch.batchId
   }).trim()
   const marker = `[dsh-qq-private-batch:${batch.batchId}]`
+  const includeHeader = config.batchMessageHeaderEnabled !== false
+  const includeFooter = config.batchMessageFooterEnabled !== false
   const text = [
-    marker,
-    '【QQ 新消息提醒】',
+    ...(includeHeader ? [`${marker}\n【QQ 新消息提醒】\n`] : []),
     body,
-    '',
-    `批次 ID：${batch.batchId}`,
-    `[批次结束 dsh-qq-private-batch:${batch.batchId}]`
-  ].join('\n')
+    ...(includeFooter
+      ? [`\n\n批次 ID：${batch.batchId}\n[批次结束 dsh-qq-private-batch:${batch.batchId}]`]
+      : [])
+  ].join('')
   return {
     id: messageIdForBatch(batch.batchId),
     role: 'user',
@@ -109,15 +110,15 @@ export function makeProactiveMessage (event, config = {}) {
     scheduledTime
   }).trim()
   const marker = `[dsh-qq-proactive:${event.id}]`
+  const includeHeader = options.proactiveMessageHeaderEnabled !== false
+  const includeFooter = options.proactiveMessageFooterEnabled !== false
   const text = [
-    marker,
-    `【QQ 主动聊天机会（不是 ${peer} 的新消息）】`,
+    ...(includeHeader ? [`${marker}\n【QQ 主动聊天机会（不是 ${peer} 的新消息）】\n`] : []),
     body,
-    '',
-    `主动机会 ID：${event.id}`,
-    `计划时间：${scheduledTime}（Asia/Shanghai）`,
-    `[主动机会结束 dsh-qq-proactive:${event.id}]`
-  ].join('\n')
+    ...(includeFooter
+      ? [`\n\n主动机会 ID：${event.id}\n计划时间：${scheduledTime}（Asia/Shanghai）\n[主动机会结束 dsh-qq-proactive:${event.id}]`]
+      : [])
+  ].join('')
   return {
     id: messageIdForBatch(event.id),
     role: 'user',

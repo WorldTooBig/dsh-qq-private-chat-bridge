@@ -11,7 +11,8 @@ test('Host Config exposes the operator fields as volatile and keeps unrelated se
   for (const key of ['proactiveEnabled', 'proactiveMinPerDay', 'proactiveMaxPerDay',
     'proactiveHighWindows', 'proactiveLateNightChance', 'proactiveMinSilenceMs', 'proactiveMinGapMs',
     'debounceMs', 'maxBatchWaitMs', 'idleIntervalMs', 'activeIntervalMs', 'activeWindowMs',
-    'batchMessageBody', 'proactiveMessageBody',
+    'batchMessageBody', 'batchMessageHeaderEnabled', 'batchMessageFooterEnabled',
+    'proactiveMessageBody', 'proactiveMessageHeaderEnabled', 'proactiveMessageFooterEnabled',
     'targetSessionTitle', 'expectedAgentPreset', 'proactiveLatenessMs', 'logLevel',
     'retryBaseMs', 'retryMaxMs', 'resendBatchMs', 'restartBaseMs', 'restartMaxMs']) {
     assert.equal(Config.dict[key]?.meta.volatile, true, `${key} should be volatile`)
@@ -38,6 +39,12 @@ test('Host Config exposes the operator fields as volatile and keeps unrelated se
   assert.deepEqual(blank.forbiddenSessionIds, [])
   assert.equal(blank.batchMessageBody, BATCH_MESSAGE_BODY_PRESET)
   assert.equal(blank.proactiveMessageBody, PROACTIVE_MESSAGE_BODY_PRESET)
+  for (const key of ['batchMessageHeaderEnabled', 'batchMessageFooterEnabled',
+    'proactiveMessageHeaderEnabled', 'proactiveMessageFooterEnabled']) {
+    assert.equal(blank[key], true, `${key} should default to enabled`)
+    assert.equal(Config({ ...raw, [key]: false })[key].get(), false)
+    assert.throws(() => makeConfig({ [key]: 'false' }), new RegExp(key))
+  }
 })
 
 test('wake message bodies are validated while preserving editable text', () => {

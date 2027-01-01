@@ -15,6 +15,8 @@ export const DEFAULT_CONFIG = Object.freeze({
   debounceMs: 4_000,
   maxBatchWaitMs: 30_000,
   batchMessageBody: BATCH_MESSAGE_BODY_PRESET,
+  batchMessageHeaderEnabled: true,
+  batchMessageFooterEnabled: true,
   warmupMs: 6_000,
   proactiveEnabled: false,
   proactiveMinPerDay: 2,
@@ -32,6 +34,8 @@ export const DEFAULT_CONFIG = Object.freeze({
   proactiveMinSilenceMs: 3_600_000,
   proactiveLatenessMs: 90_000,
   proactiveMessageBody: PROACTIVE_MESSAGE_BODY_PRESET,
+  proactiveMessageHeaderEnabled: true,
+  proactiveMessageFooterEnabled: true,
   retryBaseMs: 1_000,
   retryMaxMs: 15_000,
   resendBatchMs: 3_000,
@@ -180,8 +184,11 @@ export function makeConfig (raw = {}) {
   if (config.stateDir && !path.isAbsolute(config.stateDir)) {
     throw new Error('qq-private-chat-bridge: stateDir must be absolute when supplied')
   }
-  if (typeof config.proactiveEnabled !== 'boolean') {
-    throw new Error('qq-private-chat-bridge: proactiveEnabled must be a boolean')
+  for (const name of ['proactiveEnabled', 'batchMessageHeaderEnabled', 'batchMessageFooterEnabled',
+    'proactiveMessageHeaderEnabled', 'proactiveMessageFooterEnabled']) {
+    if (typeof config[name] !== 'boolean') {
+      throw new Error(`qq-private-chat-bridge: ${name} must be a boolean`)
+    }
   }
   for (const name of ['proactiveHighWindows', 'proactiveLowWindows']) {
     if (!Array.isArray(config[name]) || config[name].length === 0) {
