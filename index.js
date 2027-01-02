@@ -54,8 +54,6 @@ const editableConfigSchema = {
     .description('常规主动时段；深夜时段仍固定为 22:45–次日05:00').volatile(),
   proactiveLateNightChance: Schema.number().min(0).max(1).default(DEFAULT_CONFIG.proactiveLateNightChance)
     .description('每天至少一个主动时段落在深夜的概率（0–1）').volatile(),
-  proactiveMinSilenceMs: Schema.number().default(DEFAULT_CONFIG.proactiveMinSilenceMs)
-    .description('最近多久有好友或自己收发时跳过主动机会（毫秒）').volatile(),
   proactiveMinGapMs: Schema.number().default(DEFAULT_CONFIG.proactiveMinGapMs)
     .description('每日主动计划相邻时段的最小间隔（毫秒）').volatile(),
   debounceMs: Schema.number().default(DEFAULT_CONFIG.debounceMs)

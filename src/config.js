@@ -30,8 +30,7 @@ export const DEFAULT_CONFIG = Object.freeze({
     { start: '00:00', end: '05:00' }
   ],
   proactiveLateNightChance: 0.05,
-  proactiveMinGapMs: 3_600_000,
-  proactiveMinSilenceMs: 3_600_000,
+  proactiveMinGapMs: 1_800_000,
   proactiveLatenessMs: 90_000,
   proactiveMessageBody: PROACTIVE_MESSAGE_BODY_PRESET,
   proactiveMessageHeaderEnabled: true,
@@ -65,6 +64,7 @@ const CONFIG_KEYS = new Set(Object.keys(DEFAULT_CONFIG))
 const LEGACY_MESSAGE_FIELDS = [
   'batchMessageMode', 'batchMessageCustom', 'proactiveMessageMode', 'proactiveMessageCustom'
 ]
+const REMOVED_CONFIG_FIELDS = ['proactiveMinSilenceMs']
 
 function integer (name, value, min, max = 2 ** 31 - 1) {
   if (!Number.isInteger(value) || value < min || value > max) {
@@ -139,6 +139,8 @@ export function makeConfig (raw = {}) {
     throw new Error('qq-private-chat-bridge: config must be an object')
   }
   const source = migrateLegacyMessageConfig(raw)
+  // Removed setting: accept old profiles without silently restoring it.
+  for (const key of REMOVED_CONFIG_FIELDS) delete source[key]
   for (const key of Object.keys(source)) {
     if (!CONFIG_KEYS.has(key)) throw new Error(`qq-private-chat-bridge: unknown config key "${key}"`)
   }
@@ -208,7 +210,7 @@ export function makeConfig (raw = {}) {
     'resendBatchMs', 'restartBaseMs', 'restartMaxMs', 'maxElements', 'maxDepth', 'maxTreeBytes',
     'maxMessagesPerSnapshot', 'maxBatchMessages', 'maxMessageChars', 'helperStartTimeoutMs',
     'helperRequestTimeoutMs', 'helperGraceMs', 'proactiveMinPerDay', 'proactiveMaxPerDay',
-    'proactiveMinGapMs', 'proactiveMinSilenceMs', 'proactiveLatenessMs']) {
+    'proactiveMinGapMs', 'proactiveLatenessMs']) {
     integer(name, config[name], 1)
   }
   if (config.proactiveMinPerDay > config.proactiveMaxPerDay) {
@@ -271,7 +273,6 @@ export function workerConfigOf (config, { stateDir, helperPath }) {
     proactiveLowWindows: config.proactiveLowWindows.map(window => ({ ...window })),
     proactiveLateNightChance: config.proactiveLateNightChance,
     proactiveMinGapMs: config.proactiveMinGapMs,
-    proactiveMinSilenceMs: config.proactiveMinSilenceMs,
     proactiveLatenessMs: config.proactiveLatenessMs,
     retryBaseMs: config.retryBaseMs,
     retryMaxMs: config.retryMaxMs,

@@ -36,8 +36,7 @@ window.__ModuleLoader__.load({
         { start: '14:45', end: '22:45' }
       ],
       proactiveLateNightChance: 0.05,
-      proactiveMinSilenceMs: 3_600_000,
-      proactiveMinGapMs: 3_600_000,
+      proactiveMinGapMs: 1_800_000,
       debounceMs: 4_000,
       maxBatchWaitMs: 30_000,
       batchMessageBody: BATCH_BODY_PRESET,
@@ -198,7 +197,6 @@ window.__ModuleLoader__.load({
         proactiveHighWindows: windowsToText(current.proactiveHighWindows),
         proactiveLateNightChancePct: typeof current.proactiveLateNightChance === 'number'
           ? String(Number((current.proactiveLateNightChance * 100).toFixed(4))) : '',
-        proactiveMinSilenceMinutes: numberText(current.proactiveMinSilenceMs, 60_000),
         proactiveMinGapMinutes: numberText(current.proactiveMinGapMs, 60_000),
         debounceSeconds: numberText(current.debounceMs, 1_000),
         maxBatchWaitSeconds: numberText(current.maxBatchWaitMs, 1_000),
@@ -273,7 +271,6 @@ window.__ModuleLoader__.load({
       if (proactiveMinPerDay > proactiveMaxPerDay) throw new Error('每天最少主动次数不能大于最多主动次数。')
       const highWindows = windowsFrom(draft.proactiveHighWindows)
       const lateNightChance = numberFrom(draft, 'proactiveLateNightChancePct', '深夜主动概率', 0, 100) / 100
-      const minSilenceMs = Math.round(numberFrom(draft, 'proactiveMinSilenceMinutes', '主动前安静时间', 0.01, 100000) * 60_000)
       const minGapMs = Math.round(numberFrom(draft, 'proactiveMinGapMinutes', '主动计划最小间隔', 0.01, 100000) * 60_000)
       const debounceMs = Math.round(numberFrom(draft, 'debounceSeconds', '最后一条消息后等待', 0, 100000) * 1_000)
       const maxBatchWaitMs = Math.round(numberFrom(draft, 'maxBatchWaitSeconds', '最长合并等待', 0.001, 100000) * 1_000)
@@ -317,7 +314,6 @@ window.__ModuleLoader__.load({
         proactiveMaxPerDay,
         proactiveHighWindows: highWindows,
         proactiveLateNightChance: lateNightChance,
-        proactiveMinSilenceMs: minSilenceMs,
         proactiveMinGapMs: minGapMs,
         debounceMs,
         maxBatchWaitMs,
@@ -548,11 +544,6 @@ window.__ModuleLoader__.load({
                 onChange: next => set('proactiveLateNightChancePct', next)
               }),
               h(InputField, {
-                label: '主动前安静时间（分钟）', type: 'number', min: 0.01, step: 'any', value: draft.proactiveMinSilenceMinutes,
-                hint: '最近这段时间有好友或自己收发时，到点的主动机会会跳过。',
-                onChange: next => set('proactiveMinSilenceMinutes', next)
-              }),
-              h(InputField, {
                 label: '主动计划最小间隔（分钟）', type: 'number', min: 0.01, step: 'any', value: draft.proactiveMinGapMinutes,
                 hint: '相邻主动时段之间至少间隔这么久。', onChange: next => set('proactiveMinGapMinutes', next)
               })
@@ -564,7 +555,7 @@ window.__ModuleLoader__.load({
               onChange: next => set('proactiveHighWindows', next)
             }),
             h('p', { style: styles.hint },
-              '开关、安静时间和延迟容忍会立即影响当前计划；每天次数、时段、深夜概率和最小间隔用于新生成的每日计划，当天已有计划保留，避免重复或超发。')
+              '开关和延迟容忍会立即影响当前计划；每天次数、时段、深夜概率和最小间隔用于新生成的每日计划，当天已有计划保留，避免重复或超发。')
           )
         ),
 

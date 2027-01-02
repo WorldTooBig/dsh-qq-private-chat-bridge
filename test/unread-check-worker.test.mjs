@@ -17,7 +17,7 @@ test('daily random unread check re-reminds a still-unread target even when the f
     debounceMs: 4_000, maxBatchWaitMs: 30_000,
     proactiveEnabled: false, proactiveMinPerDay: 1, proactiveMaxPerDay: 1,
     proactiveHighWindows: [{ start: '10:00', end: '11:00' }],
-    proactiveLateNightChance: 0, proactiveMinGapMs: 1, proactiveMinSilenceMs: 1,
+    proactiveLateNightChance: 0, proactiveMinGapMs: 1,
     proactiveLatenessMs: 90_000, logLevel: 'debug'
   })
   const configPath = path.join(dir, 'worker-config.json')

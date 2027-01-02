@@ -17,7 +17,7 @@ test('worker emits a proactive frame at its persisted random slot, not from a QQ
     debounceMs: 4_000, maxBatchWaitMs: 30_000,
     proactiveEnabled: true, proactiveMinPerDay: 1, proactiveMaxPerDay: 1,
     proactiveHighWindows: [{ start: '10:00', end: '11:45' }],
-    proactiveLateNightChance: 0, proactiveMinGapMs: 1, proactiveMinSilenceMs: 1,
+    proactiveLateNightChance: 0, proactiveMinGapMs: 1,
     proactiveLatenessMs: 90_000, logLevel: 'debug'
   })
   const configPath = path.join(dir, 'worker-config.json')

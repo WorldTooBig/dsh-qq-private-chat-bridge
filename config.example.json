@@ -35,8 +35,7 @@
     }
   ],
   "proactiveLateNightChance": 0.05,
-  "proactiveMinGapMs": 3600000,
-  "proactiveMinSilenceMs": 3600000,
+  "proactiveMinGapMs": 1800000,
   "proactiveLatenessMs": 90000,
   "retryBaseMs": 1000,
   "retryMaxMs": 15000,

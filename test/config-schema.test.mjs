@@ -9,7 +9,7 @@ test('Host Config exposes the operator fields as volatile and keeps unrelated se
   assert.ok(Config.dict.peerName)
   assert.ok(Config.dict.targetSessionId)
   for (const key of ['proactiveEnabled', 'proactiveMinPerDay', 'proactiveMaxPerDay',
-    'proactiveHighWindows', 'proactiveLateNightChance', 'proactiveMinSilenceMs', 'proactiveMinGapMs',
+    'proactiveHighWindows', 'proactiveLateNightChance', 'proactiveMinGapMs',
     'debounceMs', 'maxBatchWaitMs', 'idleIntervalMs', 'activeIntervalMs', 'activeWindowMs',
     'batchMessageBody', 'batchMessageHeaderEnabled', 'batchMessageFooterEnabled',
     'proactiveMessageBody', 'proactiveMessageHeaderEnabled', 'proactiveMessageFooterEnabled',
@@ -39,6 +39,9 @@ test('Host Config exposes the operator fields as volatile and keeps unrelated se
   assert.deepEqual(blank.forbiddenSessionIds, [])
   assert.equal(blank.batchMessageBody, BATCH_MESSAGE_BODY_PRESET)
   assert.equal(blank.proactiveMessageBody, PROACTIVE_MESSAGE_BODY_PRESET)
+  assert.equal(blank.proactiveMinGapMs, 1_800_000)
+  assert.equal(Object.hasOwn(blank, 'proactiveMinSilenceMs'), false)
+  assert.equal(Object.hasOwn(makeConfig({ proactiveMinSilenceMs: 3_600_000 }), 'proactiveMinSilenceMs'), false)
   for (const key of ['batchMessageHeaderEnabled', 'batchMessageFooterEnabled',
     'proactiveMessageHeaderEnabled', 'proactiveMessageFooterEnabled']) {
     assert.equal(blank[key], true, `${key} should default to enabled`)

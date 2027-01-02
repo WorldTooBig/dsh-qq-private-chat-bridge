@@ -376,10 +376,7 @@ export async function runWorker (argv, options = {}) {
           const intervalMs = monitor.interval(atRead)
           nextPollAt = atRead + intervalMs
           const busy = state.building !== null || state.outbox !== null
-          const lastActivityAt = state.activeUntil > 0 ? state.activeUntil - config.activeWindowMs : null
-          const recentActivity = lastActivityAt !== null && atRead - lastActivityAt < config.proactiveMinSilenceMs
-          settleProactive(atRead, !busy && !recentActivity,
-            busy ? 'pending_batch' : recentActivity ? 'recent_activity' : 'eligible')
+          settleProactive(atRead, !busy, busy ? 'pending_batch' : 'eligible')
           logger.info('poll', {
             phase,
             state: 'ok',

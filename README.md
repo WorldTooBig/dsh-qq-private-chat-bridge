@@ -83,8 +83,7 @@ GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 - 每天最少/最多主动次数（默认 2–4 次）
 - 常规主动时段（逗号分隔的 `HH:MM-HH:MM`；默认 `10:00-11:45, 14:45-22:45`）
 - 深夜主动概率（%）；深夜窗口固定为 `22:45–次日05:00`，默认 5% 概率每天最多一个
-- 主动前的安静时间（分钟）：最近这段时间有好友或自己收发则跳过
-- 主动计划最小间隔（分钟）
+- 主动计划最小间隔（分钟，默认 30）
 
 ### 高级设置（默认折叠）
 
@@ -114,7 +113,7 @@ GitHub 仓库：<https://github.com/WorldTooBig/dsh-qq-private-chat-bridge>
 
 `peerName`、`targetSessionId` 以及上述字段在组件配置页里修改后自动保存到 DSH profile 并重新配置 supervisor。只有 `targetSessionId` 改变时，旧基线、投递账本和主动计划会被归档到 `plugin-state/dsh-qq-private-chat-bridge/archive-target-change-<时间>/` 再以空基线启动新目标；其他设置变化保留当前基线。
 
-主动聊天的开关、安静时间、延迟容忍立即影响当前计划；每天次数、常规时段、深夜概率、最小间隔用于之后新生成的每日计划，当天已有计划会保留，避免重复或超发。
+主动聊天的开关、延迟容忍立即影响当前计划；每天次数、常规时段、深夜概率、最小间隔用于之后新生成的每日计划，当天已有计划会保留，避免重复或超发。
 
 以下设置不在界面中：`selfNames`（可留空，靠左右几何位置判断自己）、`forbiddenSessionIds` 安全名单、`stateDir`、`helperPath`、UIA 树/消息数量上限。需要时可在配置文件里改。
 
