@@ -21,6 +21,17 @@ function valueAfter (argv, flag) {
 
 const defaultSleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
+// The parser reports these states only after reading a running, logged-in QQ
+// window. Proactive opportunities no longer require the target conversation to
+// be the one currently selected.
+const QQ_LOGGED_IN_SNAPSHOT_STATES = new Set([
+  'ok', 'wrong_conversation', 'conversation_not_open'
+])
+
+export function isQqLoggedInState (state) {
+  return QQ_LOGGED_IN_SNAPSHOT_STATES.has(state)
+}
+
 /**
  * The single worker-side loop. Every method that can await is inside the loop's
  * try/catch; socket/child callbacks in NativeHelperClient also contain their
@@ -441,7 +452,10 @@ export async function runWorker (argv, options = {}) {
                           : 'conversation is not readable'
           status(snapshot.state, detail)
           nextPollAt = atRead + notReadyBackoff
-          settleProactive(atRead, false, snapshot.state)
+          const busy = state.building !== null || state.outbox !== null
+          const loggedIn = isQqLoggedInState(snapshot.state)
+          settleProactive(atRead, loggedIn && !busy,
+            busy ? 'pending_batch' : loggedIn ? 'eligible' : snapshot.state)
           logger.info('poll', {
             phase: monitor.phase(atRead),
             state: snapshot.state,
